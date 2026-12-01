@@ -278,7 +278,7 @@ The finished tree: the one node left once every node is finished.
         if (!kinds.isEmpty || children.length != 1) {
           panic()
         }
-        children[0] as GreenNode orelse panic()
+        children[0] as GreenNode
       }
     }
 
@@ -453,7 +453,7 @@ own parent, up to a new root.
 
     let replaceAt(parent: RedNode?, index: Int, replacement: GreenElement): RedNode {
       if (parent == null) {
-        redRoot(replacement as GreenNode orelse panic())
+        redRoot(replacement as GreenNode)
       } else {
         replaceAt(parent.parent, parent.index, parent.green.withChild(index, replacement))
       }
@@ -471,7 +471,7 @@ A new tree with just this replacement, as `replaceWith` makes it.
       public apply(): RedNode {
         let parent = target.parent;
         if (parent == null) {
-          redRoot(replacement as GreenNode orelse panic())
+          redRoot(replacement as GreenNode)
         } else {
           replaceAt(parent, target.index, replacement)
         }
@@ -484,11 +484,19 @@ are under it, and every other green element is shared, so a hundred
 edits don't make a hundred intermediate trees. The order of
 `replacements` doesn't matter. This tree is unchanged.
 
-Bubbles if two targets overlap (one is, or holds, another), or if a
-target isn't in this tree, as far as a cheap check sees: each step of
-its path must have the kind and width it has here.
+Throws `EditConflict` if two targets overlap (one is, or holds,
+another), and panics if a target isn't in this tree, as far as a cheap
+check sees: each step of its path must have the kind and width it has
+here.
 
-    export let replaceAll(root: RedNode, replacements: List<Replacement>): RedNode throws Bubble {
+Kelpto-core's errors share one root. `EditConflict` names two edits
+that overlap, by their indices in the edits as given, replacements
+first, then splices.
+
+    export sealed interface KelptoCoreError extends Error {}
+    export class EditConflict(public edit: Int, public other: Int) extends KelptoCoreError {}
+
+    export let replaceAll(root: RedNode, replacements: List<Replacement>): RedNode throws EditConflict {
       let none: List<Splice> = [];
       editAll(root, replacements, none)
     }
@@ -502,13 +510,14 @@ the children from `from` up to `to` (none, to insert) give way to
     ) {}
 
 As `replaceAll`, with `splices` made too, in the same pass. A
-replacement is a splice of one child. Bubbles, as there, when edits
-overlap: a target inside a spliced range, ranges sharing a child, or
-two insertions at one place, whose order would be unclear.
+replacement is a splice of one child. Throws `EditConflict`, as
+there, when edits overlap: a target inside a spliced range, ranges
+sharing a child, or two insertions at one place, whose order would be
+unclear. A splice's range outside its parent's children panics.
 
     export let editAll(
       root: RedNode, replacements: List<Replacement>, splices: List<Splice>,
-    ): RedNode throws Bubble {
+    ): RedNode throws EditConflict {
       let n = replacements.length + splices.length;
       if (n == 0) { return root; }
       let paths = new ListBuilder<List<Int>>();
@@ -524,10 +533,10 @@ two insertions at one place, whose order would be unclear.
 The root itself: nothing else can change with it.
 
           pathTo(root.green, target);
-          if (n > 1) { bubble(); }
-          return redRoot(replacement.replacement as GreenNode orelse bubble());
+          if (n > 1) { throw new EditConflict(i, if (i == 0) { 1 } else { 0 }); }
+          return redRoot(replacement.replacement as GreenNode);
         }
-        paths.add(pathTo(root.green, parent as RedNode orelse panic()));
+        paths.add(pathTo(root.green, parent as RedNode));
         froms.add(target.index);
         tos.add(target.index + 1);
         elements.add([replacement.replacement]);
@@ -535,7 +544,7 @@ The root itself: nothing else can change with it.
       for (var i = 0; i < splices.length; i += 1) {
         let splice = splices[i];
         if (splice.from < 0 || splice.to < splice.from || splice.to > splice.parent.green.children.length) {
-          bubble();
+          panic();
         }
         paths.add(pathTo(root.green, splice.parent));
         froms.add(splice.from);
@@ -563,9 +572,9 @@ and the range and what replaces it.
     ) {}
 
 The child indices from the root down to `target`, checked against
-`root`'s tree.
+`root`'s tree, panicking for a target from another tree.
 
-    let pathTo(root: GreenNode, target: RedElement): List<Int> throws Bubble {
+    let pathTo(root: GreenNode, target: RedElement): List<Int> {
       let reversed = new ListBuilder<Int>();
       let greens = new ListBuilder<GreenElement>();
       greens.add(when (target) {
@@ -575,23 +584,23 @@ The child indices from the root down to `target`, checked against
       var up: RedElement = target;
       var parent = target.parent;
       while (parent != null) {
-        let node = parent as RedNode orelse panic();
+        let node = parent as RedNode;
         reversed.add(up.index);
         greens.add(node.green);
         up = node;
         parent = node.parent;
       }
       let top = greens[greens.length - 1];
-      if (top.kind.id != root.kind.id || top.width != root.width) { bubble(); }
+      if (top.kind.id != root.kind.id || top.width != root.width) { panic(); }
       let path = new ListBuilder<Int>();
       var at: GreenElement = root;
       for (var i = reversed.length - 1; i >= 0; i -= 1) {
         let index = reversed[i];
-        let node = at as GreenNode orelse bubble();
-        if (index >= node.children.length) { bubble(); }
+        let node = at as GreenNode;
+        if (index >= node.children.length) { panic(); }
         at = node.children[index];
         let expected = greens[i];
-        if (at.kind.id != expected.kind.id || at.width != expected.width) { bubble(); }
+        if (at.kind.id != expected.kind.id || at.width != expected.width) { panic(); }
         path.add(index);
       }
       path.toList()
@@ -614,18 +623,18 @@ rebuilt once; the child list is copied once.
 
     let rebuild(
       green: GreenNode, depth: Int, edits: Edits, sorted: List<Int>, from: Int, to: Int,
-    ): GreenNode throws Bubble {
+    ): GreenNode throws EditConflict {
       let kids = green.children;
       var hereEnd = from;
       while (hereEnd < to && edits.paths[sorted[hereEnd]].length == depth) { hereEnd += 1; }
       for (var h = from; h < hereEnd; h += 1) {
         let edit = sorted[h];
-        if (edits.tos[edit] > kids.length) { bubble(); }
+        if (edits.tos[edit] > kids.length) { panic(); }
         if (h > from) {
           let before = sorted[h - 1];
           let empties = edits.froms[before] == edits.tos[before] && edits.froms[edit] == edits.tos[edit];
           if (edits.tos[before] > edits.froms[edit] || (empties && edits.froms[before] == edits.froms[edit])) {
-            bubble();
+            throw new EditConflict(before, edit);
           }
         }
       }
@@ -642,7 +651,7 @@ rebuilt once; the child list is copied once.
           h += 1;
         }
         if (skipTo > i) {
-          if (d < to && edits.paths[sorted[d]][depth] < skipTo) { bubble(); }
+          if (d < to && edits.paths[sorted[d]][depth] < skipTo) { throw new EditConflict(sorted[d], sorted[h - 1]); }
           i = skipTo;
           continue;
         }
@@ -650,7 +659,7 @@ rebuilt once; the child list is copied once.
         if (d < to && edits.paths[sorted[d]][depth] == i) {
           var e = d + 1;
           while (e < to && edits.paths[sorted[e]][depth] == i) { e += 1; }
-          let child = kids[i] as GreenNode orelse bubble();
+          let child = kids[i] as GreenNode;
           out.add(rebuild(child, depth + 1, edits, sorted, d, e));
           d = e;
         } else {
@@ -658,7 +667,7 @@ rebuilt once; the child list is copied once.
         }
         i += 1;
       }
-      if (h < hereEnd || d < to) { bubble(); }
+      if (h < hereEnd || d < to) { panic(); }
       new GreenNode(green.kind, out.toList())
     }
 
@@ -700,7 +709,7 @@ rebuilt once; the child list is copied once.
       builder.finishNode();
       let green = builder.finish();
       assert(green.children.length == 2) { green.children.length.toString() };
-      let inner = green.children[1] as GreenNode orelse panic();
+      let inner = green.children[1] as GreenNode;
       assert(inner.text == "bcd" && green.text == "abcd") { inner.text };
     }
 
@@ -759,18 +768,18 @@ rebuilt once; the child list is copied once.
       assert(newRoot.asWritten == "aXYZWd") { newRoot.asWritten };
       assert(root.asWritten == "abécd") { "the old tree is unchanged" };
       assert(newRoot.span.length == 6) { "widths follow" };
-      let token = newRoot.children[2] as RedToken orelse panic();
+      let token = newRoot.children[2] as RedToken;
       assert(token.span.toString() == "5+1") { token.span.toString() };
       let swapped = token.replaceWith(new GreenToken(tokenKind, "!"));
       assert(swapped.asWritten == "aXYZW!") { swapped.asWritten };
     }
 
-    test("replaceAll makes many replacements in one pass") {
+    test("replaceAll makes many replacements in one pass") { test =>
       let root = redRoot(sample());
       let inner = root.childNodes[0];
-      let a = root.children[0] as RedToken orelse panic();
-      let c = inner.children[1] as RedToken orelse panic();
-      let d = root.children[2] as RedToken orelse panic();
+      let a = root.children[0] as RedToken;
+      let c = inner.children[1] as RedToken;
+      let d = root.children[2] as RedToken;
       let edits = [
         new Replacement(d, new GreenToken(tokenKind, "D")),
         new Replacement(a, new GreenToken(tokenKind, "AA")),
@@ -785,21 +794,20 @@ rebuilt once; the child list is copied once.
       let overlap = do {
         replaceAll(root, [edits[2], new Replacement(inner, new GreenNode(nodeKind, []))]);
         "accepted"
-      } orelse "bubbled";
-      assert(overlap == "bubbled") { "a target inside another" };
-      let twice = do { replaceAll(root, [edits[0], edits[0]]); "accepted" } orelse "bubbled";
-      assert(twice == "bubbled") { "the same target twice" };
+      } orelse "refused";
+      assert(overlap == "refused") { "a target inside another" };
+      let twice = do { replaceAll(root, [edits[0], edits[0]]); "accepted" } orelse "refused";
+      assert(twice == "refused") { "the same target twice" };
       let other = redRoot(new GreenNode(nodeKind, [new GreenToken(tokenKind, "zz")]));
       let foreign = new Replacement(other.children[0], new GreenToken(tokenKind, "y"));
-      let stranger = do { replaceAll(root, [foreign]); "accepted" } orelse "bubbled";
-      assert(stranger == "bubbled") { "a target from another tree" };
+      test.assertPanics("a target from another tree") { replaceAll(root, [foreign]) orelse panic(); }
     }
 
-    test("editAll inserts, removes, and replaces children with replacements") {
+    test("editAll inserts, removes, and replaces children with replacements") { test =>
       let root = redRoot(sample());
       let inner = root.childNodes[0];
-      let a = root.children[0] as RedToken orelse panic();
-      let c = inner.children[1] as RedToken orelse panic();
+      let a = root.children[0] as RedToken;
+      let c = inner.children[1] as RedToken;
       let x: GreenElement = new GreenToken(tokenKind, "x");
       let y: GreenElement = new GreenToken(tokenKind, "y");
       let none: List<GreenElement> = [];
@@ -817,25 +825,24 @@ rebuilt once; the child list is copied once.
       let inside = do {
         editAll(root, [new Replacement(a, x)], [new Splice(root, 0, 1, none)]);
         "accepted"
-      } orelse "bubbled";
-      assert(inside == "bubbled") { "a target in a removed range" };
+      } orelse "refused";
+      assert(inside == "refused") { "a target in a removed range" };
       let deeper = do {
         editAll(root, [new Replacement(c, x)], [new Splice(root, 1, 2, none)]);
         "accepted"
-      } orelse "bubbled";
-      assert(deeper == "bubbled") { "a target inside a removed child" };
+      } orelse "refused";
+      assert(deeper == "refused") { "a target inside a removed child" };
       let samePlace = do {
         editAll(root, noReplacements, [new Splice(root, 1, 1, [x]), new Splice(root, 1, 1, [y])]);
         "accepted"
-      } orelse "bubbled";
-      assert(samePlace == "bubbled") { "two insertions at one place" };
+      } orelse "refused";
+      assert(samePlace == "refused") { "two insertions at one place" };
       let crossing = do {
         editAll(root, noReplacements, [new Splice(root, 0, 2, none), new Splice(root, 1, 3, none)]);
         "accepted"
-      } orelse "bubbled";
-      assert(crossing == "bubbled") { "ranges sharing a child" };
+      } orelse "refused";
+      assert(crossing == "refused") { "ranges sharing a child" };
       let beside = editAll(root, [new Replacement(a, x)], [new Splice(root, 1, 1, [y])]) orelse panic();
       assert(beside.asWritten == "xybécd") { beside.asWritten };
-      let past = do { editAll(root, noReplacements, [new Splice(root, 4, 4, [x])]); "accepted" } orelse "bubbled";
-      assert(past == "bubbled") { "past the end" };
+      test.assertPanics("past the end") { editAll(root, noReplacements, [new Splice(root, 4, 4, [x])]) orelse panic(); }
     }

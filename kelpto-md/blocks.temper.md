@@ -383,7 +383,7 @@ Which open blocks the line continues.
         while (true) {
           let maybeLast = openLastChild(container);
           if (maybeLast == null) { break; }
-          let last = maybeLast as BlockData orelse panic();
+          let last = maybeLast as BlockData;
           findFirstNonspace();
           let matched = continues(last);
           if (matched == 0) {
@@ -674,7 +674,7 @@ the lines before it stay a paragraph. Gives whether it did.
           return false;
         }
         if (paragraph.firstLine < headerLine) {
-          let parent = paragraph.parent as BlockData orelse panic();
+          let parent = paragraph.parent as BlockData;
           let before = newBlock(typeParagraph, parent, paragraph.firstLine);
           before.open = false;
           before.endLine = headerLine;
@@ -893,7 +893,7 @@ blocks of their own, before it. Gives whether any lines are left.
         if (codeInAt(text, textStart, firstText.contentEnd) != char'[') { return true; }
         let content = paragraphContent(text, lines, paragraph.firstLine, paragraph.endLine);
         let joined = content.text;
-        let parent = paragraph.parent as BlockData orelse panic();
+        let parent = paragraph.parent as BlockData;
         var at = content.start;
         var first = paragraph.firstLine;
         var insertAt = indexOfChild(parent, paragraph);
@@ -917,7 +917,7 @@ blocks of their own, before it. Gives whether any lines are left.
       }
 
       private removeChild(block: BlockData): Void {
-        let parent = block.parent as BlockData orelse panic();
+        let parent = block.parent as BlockData;
         parent.children.splice(indexOfChild(parent, block), 1);
       }
 
@@ -925,7 +925,7 @@ Trailing blank lines aren't part of an indented code block: they
 become blank lines after it.
 
       private trailingBlankLines(code: BlockData): Void {
-        let parent = code.parent as BlockData orelse panic();
+        let parent = code.parent as BlockData;
         var insertAt = indexOfChild(parent, code) + 1;
         var end = code.endLine;
         while (end - 1 > code.firstLine && isBlankText(text, lines[end - 1].leafStart, lines[end - 1].contentEnd)) {
@@ -962,7 +962,7 @@ parents: stopping there keeps deep nesting linear.
     let reach(block: BlockData?, n: Int): Void {
       var at = block;
       while (at != null) {
-        let b = at as BlockData orelse panic();
+        let b = at as BlockData;
         if (b.lastLine >= n) { break; }
         b.lastLine = n;
         at = b.parent;
@@ -972,7 +972,7 @@ parents: stopping there keeps deep nesting linear.
     let clearLastLineBlank(block: BlockData?): Void {
       var at = block;
       while (at != null) {
-        let b = at as BlockData orelse panic();
+        let b = at as BlockData;
         b.lastLineBlank = false;
         at = b.parent;
       }

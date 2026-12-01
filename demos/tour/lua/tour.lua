@@ -115,11 +115,6 @@ edited = edited.taskListItems[3]:withChecked(true)
 edited = edited.linkReferenceDefinitions[1]:withDestination(LinkTarget("https://example.com/new"))
 changes(text, edited.asWritten)
 print("at level 2: " .. shown(edited.headings[1]:withLevel(2).headings[1].asWritten))
-if pcall(edited.headings[1].withLevel, edited.headings[1], 7) then
-  print("level 7: done")
-else
-  print("level 7: throws")
-end
 
 section("3. Render, safe by default")
 

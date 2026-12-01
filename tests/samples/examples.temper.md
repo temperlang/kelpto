@@ -5,7 +5,7 @@ Two jobs on whole documents, with kelpto-md's `descendants` and
 `docs/`.
 
     let {
-      Autolink, Heading, Image, Link, LinkReferenceDefinition, LinkTarget, MarkdownDocument,
+      Autolink, EditRefused, Heading, Image, Link, LinkReferenceDefinition, LinkTarget, MarkdownDocument,
       MarkdownNode, MarkdownParser,
     } = import("../../kelpto-md");
 
@@ -49,7 +49,7 @@ change more than its marker). URLs here are plain strings: a relative
 one has no scheme and doesn't start with `#` or `//`, and resolving
 it only joins, without removing dot segments.
 
-    let absolutized(doc: MarkdownDocument, base: String): MarkdownDocument throws Bubble {
+    let absolutized(doc: MarkdownDocument, base: String): MarkdownDocument throws EditRefused {
       let editor = doc.editor();
       let all = doc.descendants;
       for (var i = 0; i < all.length; i += 1) {
@@ -174,24 +174,24 @@ What's wrong with view `a` becoming `b`, or the empty string.
       let edited = isEdited(a);
       when (a) {
         is Heading -> do {
-          let h = b as Heading orelse panic();
+          let h = b as Heading;
           let level = if (edited) { a.level + 1 } else { a.level };
           if (h.level != level || h.text != a.text) { return "heading"; }
         };
         is Link -> do {
-          let l = b as Link orelse panic();
+          let l = b as Link;
           if (l.text != a.text || l.title != a.title || l.destination?.url != expected(a.destination?.url, base)) {
             return "link";
           }
         };
         is Image -> do {
-          let l = b as Image orelse panic();
+          let l = b as Image;
           if (l.alt != a.alt || l.title != a.title || l.destination?.url != expected(a.destination?.url, base)) {
             return "image";
           }
         };
         is LinkReferenceDefinition -> do {
-          let d = b as LinkReferenceDefinition orelse panic();
+          let d = b as LinkReferenceDefinition;
           if (d.label != a.label || d.title != a.title || d.destination.url != expected(a.destination.url, base)) {
             return "definition";
           }
@@ -216,7 +216,7 @@ heading, link, or image whose text holds an edited link or image.
     let isInEdited(view: MarkdownNode): Boolean {
       var up = view.parent;
       while (up != null) {
-        let holder = up as MarkdownNode orelse panic();
+        let holder = up as MarkdownNode;
         if (isEdited(holder)) { return true; }
         up = holder.parent;
       }

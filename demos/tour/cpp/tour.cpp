@@ -37,7 +37,6 @@ using kelpto_md::Paragraph;
 using kelpto_md::TableCell;
 using kelpto_md::parseMarkdown;
 using temper::core::Str;
-using temper::core::TemperBubble;
 
 void section(std::string const &title) { std::cout << "\n## " << title << "\n"; }
 
@@ -166,15 +165,9 @@ Read [the docs][docs].
   auto edited = doc->get_headings()->at(0)->withText("Release notes, 0.1");
   edited = edited->get_tables()->at(0)->get_rows()->at(2)->get_cells()->at(1)->withText("ready");
   edited = edited->get_taskListItems()->at(2)->withChecked(true);
-  edited = edited->get_linkReferenceDefinitions()->at(0)->withDestination(LinkTarget::make("https://example.com/new"));
+  edited = edited->get_linkReferenceDefinitions()->at(0)->withDestination(LinkTarget::make("https://example.com/new")).value();
   changes(text, edited->get_asWritten());
-  std::cout << "at level 2: " << shown(edited->get_headings()->at(0)->withLevel(2)->get_headings()->at(0)->get_asWritten()) << "\n";
-  try {
-    edited->get_headings()->at(0)->withLevel(7);
-    std::cout << "level 7: done\n";
-  } catch (TemperBubble const &) {
-    std::cout << "level 7: throws\n";
-  }
+  std::cout << "at level 2: " << shown(edited->get_headings()->at(0)->withLevel(2).value()->get_headings()->at(0)->get_asWritten()) << "\n";
 
   section("3. Render, safe by default");
 
@@ -203,15 +196,14 @@ Read [the docs][docs].
   auto reference = notes->get_footnoteReferences()->at(0);
   std::cout << "reference " << reference->get_label() << " -> definition " << labelOf(reference->get_definition()) << "\n";
   rendered("html", notes->toHtml());
-  auto renamed = notes->get_footnoteDefinitions()->at(0)->withLabel("bytes");
+  auto renamed = notes->get_footnoteDefinitions()->at(0)->withLabel("bytes").value();
   std::cout << "definition renamed: reference finds " << labelOf(renamed->get_footnoteReferences()->at(0)->get_definition()) << "\n";
-  renamed = renamed->get_footnoteReferences()->at(0)->withLabel("bytes");
+  renamed = renamed->get_footnoteReferences()->at(0)->withLabel("bytes").value();
   std::cout << "reference renamed: reference finds " << labelOf(renamed->get_footnoteReferences()->at(0)->get_definition()) << "\n";
   std::cout << shown(renamed->get_asWritten()) << "\n";
-  try {
-    notes->get_footnoteDefinitions()->at(0)->withLabel("two words");
+  if (notes->get_footnoteDefinitions()->at(0)->withLabel("two words")) {
     std::cout << "label 'two words': done\n";
-  } catch (TemperBubble const &) {
+  } else {
     std::cout << "label 'two words': throws\n";
   }
 
@@ -243,7 +235,7 @@ Read [the docs][docs].
       editor->setDestination(definition, LinkTarget::make(base + definition->get_destination()->get_url()));
     }
   }
-  changes(guide, editor->toDocument()->get_asWritten());
+  changes(guide, editor->toDocument().value()->get_asWritten());
 
   section("7. Build from plain strings");
 
@@ -292,7 +284,7 @@ Read [the docs][docs].
       adviceEditor->setContent(heading, Inlines::empty()->text("Tip ")->code("#1"));
     }
   }
-  auto advised = adviceEditor->toDocument();
+  auto advised = adviceEditor->toDocument().value();
   rendered("markdown", advised->get_asWritten());
   std::cout << "heading: " << advised->get_headings()->at(1)->get_text() << "\n";
 

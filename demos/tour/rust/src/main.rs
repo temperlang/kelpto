@@ -130,10 +130,6 @@ Read [the docs][docs].
     changes(text, &edited.as_written());
     let level2 = edited.headings()[0].with_level(2).expect("a level from 1 to 6");
     println!("at level 2: {}", shown(&level2.headings()[0].as_written()));
-    match edited.headings()[0].with_level(7) {
-        Ok(_) => println!("level 7: done"),
-        Err(_) => println!("level 7: throws"),
-    }
 
     section("3. Render, safe by default");
 
@@ -212,7 +208,7 @@ Read [the docs][docs].
     let name = "<Ana> #1";
     let said = "*really*";
     let b = MarkdownBuilder::new();
-    b.heading(2, Inlines::empty().text(format!("Report for {name}"))).expect("a level from 1 to 6");
+    b.heading(2, Inlines::empty().text(format!("Report for {name}")));
     b.paragraph(
         Inlines::empty().text("Said: ").emphasis(Inlines::empty().text(said)).text(" see ").link(
             Inlines::empty().text("the [docs]"),
@@ -246,9 +242,9 @@ Read [the docs][docs].
     for view in advice_doc.descendants().iter() {
         if let Some(paragraph) = cast::<Paragraph>(view.clone()) {
             match paragraph.text().as_str() {
-                "Old advice." => advice_editor.replace(view.clone(), warning.clone()).expect("a block"),
-                "two" => advice_editor.insert_after(view.clone(), also.clone()).expect("a block"),
-                "Draft, remove me." => advice_editor.remove(view.clone()).expect("a block"),
+                "Old advice." => advice_editor.replace(view.clone(), warning.clone()),
+                "two" => advice_editor.insert_after(view.clone(), also.clone()),
+                "Draft, remove me." => advice_editor.remove(view.clone()),
                 _ => {}
             }
         } else if let Some(heading) = cast::<Heading>(view.clone()) {

@@ -112,15 +112,6 @@ edited = edited.TaskListItems[2].WithChecked(true);
 edited = edited.LinkReferenceDefinitions[0].WithDestination(new LinkTarget("https://example.com/new"));
 Changes(text, edited.AsWritten);
 Console.WriteLine($"at level 2: {Shown(edited.Headings[0].WithLevel(2).Headings[0].AsWritten)}");
-try
-{
-    edited.Headings[0].WithLevel(7);
-    Console.WriteLine("level 7: done");
-}
-catch (Exception)
-{
-    Console.WriteLine("level 7: throws");
-}
 
 Section("3. Render, safe by default");
 
@@ -159,7 +150,7 @@ try
     notes.FootnoteDefinitions[0].WithLabel("two words");
     Console.WriteLine("label 'two words': done");
 }
-catch (Exception)
+catch (EditRefused)
 {
     Console.WriteLine("label 'two words': throws");
 }

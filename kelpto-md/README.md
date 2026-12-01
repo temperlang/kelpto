@@ -205,7 +205,8 @@ editor takes edits to views of one document (`setText`, `setLevel`,
 `setInfo`, `setDestination`, `setChecked`, and `setLabel`, as the
 views' `with…` edits), and `toDocument()` makes them all in one pass,
 copying each changed path once and leaving every other byte as
-written. Edits that overlap, such as two to one heading, bubble.
+written. Edits that overlap, such as two to one heading, throw
+`EditRefused`, which says why.
 
 ```temper
 let doc = parseMarkdown("# Guide\n\nRead [this](start.md) and [that][t].\n\n[t]: /api\n");
@@ -256,7 +257,7 @@ editor.remove(doc.children[4]) orelse panic();
 
 Lists that would join (same marker), an indented block after a list,
 or anything after a fence that never closes, would read otherwise, so
-those edits bubble; so does removing the only definition a reference
+those edits throw `EditRefused`; so does removing the only definition a reference
 uses. List items themselves aren't targets yet: replace the list.
 
 Worked examples, a table of contents with every link destination, and

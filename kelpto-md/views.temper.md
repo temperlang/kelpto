@@ -411,7 +411,7 @@ written, character references' values, and hard breaks as `\n`.
     }
 
     let contentOf(node: RedNode): RedNode {
-      node.childOfKind(inlineContentKind) as RedNode orelse panic()
+      node.childOfKind(inlineContentKind) as RedNode
     }
 
 The text of the tokens of `kind` in `node`, at any depth, with line
@@ -485,7 +485,7 @@ out container prefixes.
         let id = kid.kind.id;
         let columns = tabRemainderColumns(kid.kind);
         if (id == htmlTextKind.id || id == lineEndingKind.id) {
-          out.append((kid as GreenToken orelse panic()).text);
+          out.append((kid as GreenToken).text);
         } else if (columns > 0) {
           for (var k = 0; k < columns; k += 1) { out.append(" "); }
         }
@@ -556,7 +556,7 @@ A heading: ATX, such as `## Usage`, or setext, its text underlined by
         if (underline != null) {
           return if (firstCodeOf(underline.asWritten) == char'=') { 1 } else { 2 };
         }
-        (node.childOfKind(atxMarkerKind) as RedToken orelse panic()).span.length
+        (node.childOfKind(atxMarkerKind) as RedToken).span.length
       }
 
       public get children(): List<ParagraphChild> { paragraphChildrenOf(contentOf(node)) }
@@ -581,10 +581,10 @@ built. Line breaks become spaces, since a heading is one line.
 
 A new document with this heading at `level`, changing only its
 marker: the number of `#`, or a setext underline's character, kept
-the same length. Bubbles for a level outside 1 to 6, or past 2 for a
-setext heading, which has no such levels.
+the same length. Panics for a level outside 1 to 6, and throws
+`EditRefused` past 2 for a setext heading, which has no such levels.
 
-      public withLevel(level: Int): MarkdownDocument throws Bubble { applied(headingLevelEdit(node, level)) }
+      public withLevel(level: Int): MarkdownDocument throws EditRefused { applied(headingLevelEdit(node, level)) }
     }
 
     let applied(edit: Replacement): MarkdownDocument { new MarkdownDocument(edit.apply()) }
@@ -621,18 +621,18 @@ Keep the content apart from the marker and any closing sequence, so
       new Replacement(node, new GreenNode(node.kind, kids.toList()))
     }
 
-    let headingLevelEdit(node: RedNode, level: Int): Replacement throws Bubble {
-      if (level < 1 || level > 6) { bubble(); }
+    let headingLevelEdit(node: RedNode, level: Int): Replacement throws EditRefused {
+      if (level < 1 || level > 6) { panic(); }
       let underline = node.childOfKind(setextMarkerKind);
       if (underline != null) {
-        if (level > 2) { bubble(); }
-        let token = underline as RedToken orelse panic();
+        if (level > 2) { throw new EditRefused("a setext heading has levels 1 and 2 only"); }
+        let token = underline as RedToken;
         let mark = if (level == 1) { "=" } else { "-" };
         let out = new StringBuilder();
         for (var i = 0; i < token.span.length; i += 1) { out.append(mark); }
         return new Replacement(token, new GreenToken(setextMarkerKind, out.toString()));
       }
-      let marker = node.childOfKind(atxMarkerKind) as RedToken orelse panic();
+      let marker = node.childOfKind(atxMarkerKind) as RedToken;
       let out = new StringBuilder();
       for (var i = 0; i < level; i += 1) { out.append("#"); }
       new Replacement(marker, new GreenToken(atxMarkerKind, out.toString()))
@@ -656,18 +656,18 @@ A paragraph.
 A new document with this paragraph's text replaced by `text`, escaped
 as `Inlines.text` escapes it, so it reads as plain text. Line breaks
 become spaces. Only the paragraph's lines change, new ones taking
-their container's prefixes; its leading spaces stay. Bubbles for
-empty text, since a paragraph can't be empty (remove it with an
+their container's prefixes; its leading spaces stay. Throws
+`EditRefused` for empty text, since a paragraph can't be empty (remove it with an
 editor instead).
 
-      public withText(text: String): MarkdownDocument throws Bubble {
+      public withText(text: String): MarkdownDocument throws EditRefused {
         applied(paragraphContentEdit(node, plainInlines(text)))
       }
 
 As `withText`, with rich content, written as
 `MarkdownBuilder.paragraph` writes it.
 
-      public withContent(content: Inlines): MarkdownDocument throws Bubble {
+      public withContent(content: Inlines): MarkdownDocument throws EditRefused {
         applied(paragraphContentEdit(node, content))
       }
     }
@@ -715,13 +715,13 @@ from each line as the opening fence had, as CommonMark reads it.
 A new document with this block's info string replaced by `info`
 (trimmed; empty removes it), as written, so escapes stay escapes.
 Only the info string changes; the fences, whitespace, and code stay as
-written. Bubbles if `info` has a line break, or a backtick after a
+written. Throws `EditRefused` if `info` has a line break, or a backtick after a
 backtick fence, which would change what the fence means.
 
-      public withInfo(info: String): MarkdownDocument throws Bubble { applied(infoEdit(node, info)) }
+      public withInfo(info: String): MarkdownDocument throws EditRefused { applied(infoEdit(node, info)) }
     }
 
-    let infoEdit(node: RedNode, info: String): Replacement throws Bubble {
+    let infoEdit(node: RedNode, info: String): Replacement throws EditRefused {
       let opening = node.childNodes[0];
       let start = skipBlanksAt(info, String.begin, info.end);
       let end = trimBlanksBackAt(info, start, info.end);
@@ -730,9 +730,8 @@ backtick fence, which would change what the fence means.
       let backtickFence = !fence.isEmpty && fence[String.begin] == char'`';
       for (var i = start; i < end; i = info.next(i)) {
         let c = info[i];
-        if (c == char'\n' || c == char'\r' || (c == char'`' && backtickFence)) {
-          bubble();
-        }
+        if (c == char'\n' || c == char'\r') { throw new EditRefused("line break in an info string"); }
+        if (c == char'`' && backtickFence) { throw new EditRefused("backtick in a backtick fence's info string"); }
       }
       let kids = opening.green.children.toListBuilder();
       let old = opening.childOfKind(infoKind);
@@ -746,7 +745,7 @@ backtick fence, which would change what the fence means.
 
 No info before: put it after the fence and any whitespace there.
 
-        var at = (opening.childOfKind(fenceKind) as RedToken orelse panic()).index + 1;
+        var at = (opening.childOfKind(fenceKind) as RedToken).index + 1;
         if (at < kids.length && kids[at].kind.id == whitespaceKind.id) { at += 1; }
         kids.add(new GreenToken(infoKind, trimmed), at);
       }
@@ -811,7 +810,7 @@ Links match it by `normalizeLabel`, ignoring case and runs of
 whitespace.
 
       public get label(): String {
-        let label = node.childOfKind(linkLabelKind) as RedNode orelse panic();
+        let label = node.childOfKind(linkLabelKind) as RedNode;
         withoutEnds(tokenTextOf(label, labelTextKind))
       }
 
@@ -827,9 +826,10 @@ character references resolved, or null.
 
 A new document with the destination replaced by `target`, written in
 angle brackets if it needs them. Only the destination changes.
-Bubbles if `target` has a line break, which a destination can't hold.
+Throws `EditRefused` if `target` has a line break, which a destination
+can't hold.
 
-      public withDestination(target: LinkTarget): MarkdownDocument throws Bubble {
+      public withDestination(target: LinkTarget): MarkdownDocument throws EditRefused {
         applied(destinationEdit(node, target))
       }
     }
@@ -846,7 +846,7 @@ empty if there's none, as in `[a]()`.
     let titleOf(node: RedNode): String? {
       let title = node.childOfKind(linkTitleKind);
       if (title == null) { return null; }
-      resolveText(withoutEnds(lineTextOf(title as RedNode orelse panic(), titleTextKind)))
+      resolveText(withoutEnds(lineTextOf(title as RedNode, titleTextKind)))
     }
 
 Like `tokenTextOf`, but with each line ending as `\n`.
@@ -867,7 +867,7 @@ Like `tokenTextOf`, but with each line ending as `\n`.
 Replaces the destination of a definition or inline link with `target`,
 or puts one in after `(` and any whitespace if there was none.
 
-    let destinationEdit(node: RedNode, target: LinkTarget): Replacement throws Bubble {
+    let destinationEdit(node: RedNode, target: LinkTarget): Replacement throws EditRefused {
       let written = new GreenToken(linkDestinationKind, writeDestination(target.url));
       let old = node.childOfKind(linkDestinationKind);
       if (old != null) {
@@ -875,8 +875,8 @@ or puts one in after `(` and any whitespace if there was none.
       }
       let kids = node.green.children.toListBuilder();
       let paren = node.childOfKind(openParenKind);
-      if (paren == null) { bubble(); }
-      var at = (paren as RedElement orelse panic()).index + 1;
+      if (paren == null) { panic(); }
+      var at = (paren as RedElement).index + 1;
       if (at < kids.length && kids[at].kind.id == whitespaceKind.id) { at += 1; }
       kids.add(written, at);
       new Replacement(node, new GreenNode(node.kind, kids.toList()))
@@ -886,12 +886,12 @@ or puts one in after `(` and any whitespace if there was none.
 brackets, with `<`, `>`, and `\` escaped, and `&` where it would start
 a character reference.
 
-    let writeDestination(url: String): String throws Bubble {
+    let writeDestination(url: String): String throws EditRefused {
       var plain = !url.isEmpty && firstCodeOf(url) != char'<';
       var depth = 0;
       for (var i = String.begin; url.hasIndex(i); i = url.next(i)) {
         let c = url[i];
-        if (c == char'\n' || c == char'\r') { bubble(); }
+        if (c == char'\n' || c == char'\r') { throw new EditRefused("line break in a destination"); }
         if (c <= 0x20 || c == 0x7F || c == char'\\' || startsReference(url, i)) { plain = false; }
         if (c == char'(') { depth += 1; }
         if (c == char')') {
@@ -964,7 +964,7 @@ Items and the blank lines between them.
       }
 
       private get first(): ListItem {
-        new ListItem(node.childOfKind(listItemKind) as RedNode orelse panic())
+        new ListItem(node.childOfKind(listItemKind) as RedNode)
       }
 
 Whether its markers are numbers.
@@ -1122,7 +1122,7 @@ only the marker. An `[X]` stays as written if `checked`.
 The edit checking or unchecking a task, or null if it already is.
 
     let checkedEdit(node: RedNode, checked: Boolean): Replacement? {
-      let marker = node.childOfKind(taskMarkerKind) as RedToken orelse panic();
+      let marker = node.childOfKind(taskMarkerKind) as RedToken;
       if (checked == (marker.text != "[ ]")) { return null; }
       new Replacement(marker, new GreenToken(taskMarkerKind, if (checked) { "[x]" } else { "[ ]" }))
     }
@@ -1158,34 +1158,35 @@ The label between `[^` and `]`, as written. References match it by
       public get children(): List<BlockChild> { blockChildrenOf(node) }
 
 A new document with the label replaced by `label`, changing only the
-label. References to the old label no longer reach it. Bubbles unless
+label. References to the old label no longer reach it. Throws
+`EditRefused` unless
 `label` is a valid one (see `checkFootnoteLabel`).
 
-      public withLabel(label: String): MarkdownDocument throws Bubble {
+      public withLabel(label: String): MarkdownDocument throws EditRefused {
         applied(footnoteDefinitionLabelEdit(node, label))
       }
     }
 
-    let footnoteDefinitionLabelEdit(node: RedNode, label: String): Replacement throws Bubble {
+    let footnoteDefinitionLabelEdit(node: RedNode, label: String): Replacement throws EditRefused {
       checkFootnoteLabel(label);
-      let token = node.childOfKind(labelTextKind) as RedToken orelse panic();
+      let token = node.childOfKind(labelTextKind) as RedToken;
       new Replacement(token, new GreenToken(labelTextKind, label))
     }
 
 A label an edit can write for a footnote definition or reference:
 something, with no whitespace, brackets, backslashes, backticks, `<`,
 `|`, or U+0000, so it reads back as the same label wherever it goes.
-Bubbles if not.
+Throws `EditRefused` if not.
 
-    let checkFootnoteLabel(label: String): Void throws Bubble {
-      if (label.isEmpty) { bubble(); }
+    let checkFootnoteLabel(label: String): Void throws EditRefused {
+      if (label.isEmpty) { throw new EditRefused("empty label"); }
       for (var i = String.begin; label.hasIndex(i); i = label.next(i)) {
         let c = label[i];
         if (
           isAsciiWhitespace(c) || c == char'[' || c == char']' || c == char'\\' || c == char'`' ||
           c == char'<' || c == char'|' || c == 0
         ) {
-          bubble();
+          throw new EditRefused("a label can't hold whitespace, brackets, backslashes, backticks, <, |, or NUL");
         }
       }
     }
@@ -1201,7 +1202,7 @@ rows.
       public get asWritten(): String { node.asWritten }
       public get span(): Span { node.span }
 
-      public get header(): TableRow { new TableRow(node.childOfKind(tableHeaderRowKind) as RedNode orelse panic()) }
+      public get header(): TableRow { new TableRow(node.childOfKind(tableHeaderRowKind) as RedNode) }
 
 The rows after the delimiter row, each with the cells as written, more
 or fewer than the header's.
@@ -1227,7 +1228,7 @@ Each column's alignment, from the delimiter row: `"left"` for `:--`,
 
     let alignmentsOf(table: RedNode): List<String> {
       let result = new ListBuilder<String>();
-      let row = table.childOfKind(tableDelimiterRowKind) as RedNode orelse panic();
+      let row = table.childOfKind(tableDelimiterRowKind) as RedNode;
       let kids = row.green.children;
       for (var i = 0; i < kids.length; i += 1) {
         let kid = kids[i];
@@ -1280,7 +1281,7 @@ Which column it's in, from 0.
 
       public get column(): Int {
         var column = 0;
-        let row = node.parent as RedNode orelse panic();
+        let row = node.parent as RedNode;
         let kids = row.green.children;
         for (var i = 0; i < node.index; i += 1) {
           if (kids[i].kind.id == tableCellKind.id) { column += 1; }
@@ -1292,7 +1293,7 @@ Its column's alignment, as `Table.alignments` gives it, or `"none"`
 for a cell past the header's.
 
       public get alignment(): String {
-        let table = (node.parent as RedNode orelse panic()).parent as RedNode orelse panic();
+        let table = (node.parent as RedNode).parent as RedNode;
         let alignments = alignmentsOf(table);
         let i = column;
         if (i < alignments.length) { alignments[i] } else { "none" }
@@ -1501,10 +1502,10 @@ reference. Null for an inline link.
 
 A new document with an inline link's destination replaced by `target`,
 written in angle brackets if it needs them. Only the destination
-changes. Bubbles if `target` has a line break, or for a reference
+changes. Throws `EditRefused` if `target` has a line break, or for a reference
 link, whose destination is its definition's: edit that instead.
 
-      public withDestination(target: LinkTarget): MarkdownDocument throws Bubble {
+      public withDestination(target: LinkTarget): MarkdownDocument throws EditRefused {
         applied(linkDestinationEdit(node, target))
       }
     }
@@ -1530,13 +1531,13 @@ The description as plain text, as `alt` gets it.
 
 As `Link.withDestination`.
 
-      public withDestination(target: LinkTarget): MarkdownDocument throws Bubble {
+      public withDestination(target: LinkTarget): MarkdownDocument throws EditRefused {
         applied(linkDestinationEdit(node, target))
       }
     }
 
-    let linkDestinationEdit(node: RedNode, target: LinkTarget): Replacement throws Bubble {
-      if (linkStyleOf(node) != "inline") { bubble(); }
+    let linkDestinationEdit(node: RedNode, target: LinkTarget): Replacement throws EditRefused {
+      if (linkStyleOf(node) != "inline") { throw new EditRefused("a reference link's destination is its definition's"); }
       destinationEdit(node, target)
     }
 
@@ -1553,7 +1554,7 @@ As `Link.withDestination`.
       let style = linkStyleOf(node);
       if (style == "inline") { return null; }
       if (style == "full") {
-        return withoutEnds(lineTextOf(node.childOfKind(linkLabelKind) as RedNode orelse panic(), labelTextKind));
+        return withoutEnds(lineTextOf(node.childOfKind(linkLabelKind) as RedNode, labelTextKind));
       }
       let out = new StringBuilder();
       let kids = node.green.children;
@@ -1740,15 +1741,15 @@ The definition it refers to, or null: the first with its label, by
       }
 
 A new document with the label replaced by `label`, changing only the
-label. Bubbles unless `label` is a valid one (see
+label. Throws `EditRefused` unless `label` is a valid one (see
 `checkFootnoteLabel`).
 
-      public withLabel(label: String): MarkdownDocument throws Bubble {
+      public withLabel(label: String): MarkdownDocument throws EditRefused {
         applied(footnoteReferenceLabelEdit(node, label))
       }
     }
 
-    let footnoteReferenceLabelEdit(node: RedNode, label: String): Replacement throws Bubble {
+    let footnoteReferenceLabelEdit(node: RedNode, label: String): Replacement throws EditRefused {
       checkFootnoteLabel(label);
       let kids = node.green.children;
       let out = new ListBuilder<GreenElement>();
@@ -1932,12 +1933,12 @@ each `|`, for a table cell.
       assert(heading.level == 2) { heading.level.toString() };
       assert(heading.text == "Usage") { heading.text };
       assert(heading.span.toString() == "0+12") { heading.span.toString() };
-      let paragraph = blocks[2] as Paragraph orelse panic();
+      let paragraph = blocks[2] as Paragraph;
       let inlines = paragraph.children;
       assert(inlines.length == 7) { inlines.length.toString() };
-      let code = inlines[1] as CodeSpan orelse panic();
+      let code = inlines[1] as CodeSpan;
       assert(code.code == "code") { code.code };
-      let raw = inlines[3] as RawHtml orelse panic();
+      let raw = inlines[3] as RawHtml;
       assert(raw.html == "<b class=\"x\">") { raw.html };
       assert(raw.htmlNode == null) { "opaque by default" };
       assert(paragraph.text == "Some code and <b class=\"x\">bold</b>,\nwrapped.") { paragraph.text };
@@ -1951,7 +1952,7 @@ each `|`, for a table cell.
       let doc = parseMarkdown("  ```\n   a\n  b\n```\n\\# not a heading `` a`b ``\n");
       let block = doc.codeBlocks[0];
       assert(block.code == " a\nb\n") { block.code };
-      let paragraph = doc.children[1] as Paragraph orelse panic();
+      let paragraph = doc.children[1] as Paragraph;
       assert(paragraph.text == "# not a heading a`b") { paragraph.text };
       let unclosed = parseMarkdown("~~~\ncode").codeBlocks[0];
       assert(unclosed.code == "code\n") { unclosed.code };
@@ -1980,34 +1981,34 @@ each `|`, for a table cell.
       assert(added.asWritten == "~~~js\nx\n~~~") { added.asWritten };
       let removed = block.withInfo("") orelse panic();
       assert(removed.asWritten == "Text\n\n```   \nx = 1\n```\n") { removed.asWritten };
-      let bad = do { block.withInfo("a`b"); "accepted" } orelse "bubbled";
-      assert(bad == "bubbled") { "a backtick can't follow a backtick fence" };
+      let bad = do { block.withInfo("a`b"); "accepted" } orelse "refused";
+      assert(bad == "refused") { "a backtick can't follow a backtick fence" };
     }
 
     test("views: containers and their blocks") {
       let doc = parseMarkdown(
         "> # Quoted\n> text\nlazy\n\n1. one\n2. two\n\n   more\n- [x]: </u r> 'T'\n***\n",
       );
-      let quote = doc.children[0] as BlockQuote orelse panic();
+      let quote = doc.children[0] as BlockQuote;
       let inQuote = quote.children;
       assert(inQuote.length == 2) { inQuote.length.toString() };
-      let paragraph = inQuote[1] as Paragraph orelse panic();
+      let paragraph = inQuote[1] as Paragraph;
       assert(paragraph.text == "text\nlazy") { paragraph.text };
       assert(doc.headings[0].text == "Quoted") { "headings inside containers" };
-      let list = doc.children[2] as ListBlock orelse panic();
+      let list = doc.children[2] as ListBlock;
       assert(list.ordered && list.start == 1 && list.marker == ".") { list.marker };
       assert(!list.tight) { "a blank line between an item's blocks" };
       let items = list.items;
       assert(items.length == 2) { items.length.toString() };
       assert(items[1].marker == "2." && items[1].number == 2) { items[1].marker };
       assert(items[1].children.length == 3) { items[1].children.length.toString() };
-      let bullets = doc.children[3] as ListBlock orelse panic();
+      let bullets = doc.children[3] as ListBlock;
       assert(!bullets.ordered && bullets.start == null && bullets.tight) { "bullets" };
-      let definition = bullets.items[0].children[0] as LinkReferenceDefinition orelse panic();
+      let definition = bullets.items[0].children[0] as LinkReferenceDefinition;
       assert(definition.label == "x") { definition.label };
       assert(definition.destination.url == "/u r") { definition.destination.url };
       assert(definition.title == "T") { definition.title ?? "null" };
-      let rule = doc.children[4] as ThematicBreak orelse panic();
+      let rule = doc.children[4] as ThematicBreak;
       assert(rule.marker == "*") { rule.marker };
     }
 
@@ -2017,15 +2018,15 @@ each `|`, for a table cell.
       assert(setext.style == "setext" && setext.level == 1) { setext.style };
       assert(setext.text == "Title") { setext.text };
       assert(doc.headings[1].level == 2) { doc.headings[1].level.toString() };
-      let code = doc.children[2] as IndentedCode orelse panic();
+      let code = doc.children[2] as IndentedCode;
       assert(code.code == "\tcode\n") { code.code };
       let html = doc.htmlBlocks[0];
       assert(html.html == "<div>\n*x*\n</div>\n") { html.html };
       assert(html.isBlock) { "a block" };
       let quoted = parseMarkdown(">\t\tcode\n> <div>\n> x\n").blocks;
-      let quotedCode = quoted[1] as IndentedCode orelse panic();
+      let quotedCode = quoted[1] as IndentedCode;
       assert(quotedCode.code == "  code\n") { quotedCode.code };
-      let quotedHtml = quoted[2] as HtmlBlock orelse panic();
+      let quotedHtml = quoted[2] as HtmlBlock;
       assert(quotedHtml.html == "<div>\nx\n") { quotedHtml.html };
     }
 
@@ -2038,7 +2039,7 @@ Edits change only their own span: the text before and after it stays.
         after.slice(after.step(after.end, -suffix), after.end)
     }
 
-    test("withLevel changes only the marker") {
+    test("withLevel changes only the marker") { test =>
       let text = "> ## Two\n\nSetext\n------\n";
       let doc = parseMarkdown(text);
       let atx = doc.headings[0].withLevel(4) orelse panic();
@@ -2046,10 +2047,9 @@ Edits change only their own span: the text before and after it stays.
       assert(atx.headings[0].level == 4) { "reparsed level" };
       let setext = doc.headings[1].withLevel(1) orelse panic();
       assert(setext.asWritten == "> ## Two\n\nSetext\n======\n") { setext.asWritten };
-      let tooDeep = do { doc.headings[1].withLevel(3); "accepted" } orelse "bubbled";
-      assert(tooDeep == "bubbled") { "setext headings have two levels" };
-      let bad = do { doc.headings[0].withLevel(7); "accepted" } orelse "bubbled";
-      assert(bad == "bubbled") { "levels go to 6" };
+      let tooDeep = do { doc.headings[1].withLevel(3); "accepted" } orelse "refused";
+      assert(tooDeep == "refused") { "setext headings have two levels" };
+      test.assertPanics("levels go to 6") { doc.headings[0].withLevel(7) orelse panic(); }
       assert(doc.asWritten == text) { "the old document is unchanged" };
     }
 
@@ -2066,8 +2066,8 @@ Edits change only their own span: the text before and after it stays.
       assert(again.destination.url == "/new path") { again.destination.url };
       let plain = definition.withDestination(new LinkTarget("https://x.test/a(b)")) orelse panic();
       assert(plain.linkReferenceDefinitions[0].destination.url == "https://x.test/a(b)") { plain.asWritten };
-      let bad = do { definition.withDestination(new LinkTarget("a\nb")); "accepted" } orelse "bubbled";
-      assert(bad == "bubbled") { "no line breaks" };
+      let bad = do { definition.withDestination(new LinkTarget("a\nb")); "accepted" } orelse "refused";
+      assert(bad == "refused") { "no line breaks" };
     }
 
     test("links: every link, in order, nested ones too") {
@@ -2122,8 +2122,8 @@ Edits change only their own span: the text before and after it stays.
         assert(before == after) { after };
         assert(reparsed.toHtml() == edited.toHtml()) { edited.asWritten };
       }
-      let bad = do { links[3].withDestination(new LinkTarget("/x")); "accepted" } orelse "bubbled";
-      assert(bad == "bubbled") { "a reference's destination is its definition's" };
+      let bad = do { links[3].withDestination(new LinkTarget("/x")); "accepted" } orelse "refused";
+      assert(bad == "refused") { "a reference's destination is its definition's" };
       assert(doc.asWritten == text) { "the old document is unchanged" };
     }
 
@@ -2153,22 +2153,22 @@ Edits change only their own span: the text before and after it stays.
       let rows = table.rows;
       assert(rows.length == 2 && !rows[0].isHeader) { rows.length.toString() };
       let cells = rows[0].cells;
-      let strike = cells[0].children[0] as Strikethrough orelse panic();
+      let strike = cells[0].children[0] as Strikethrough;
       assert(strike.marker == "~~" && strike.text == "s") { strike.text };
-      let www = cells[1].children[0] as Autolink orelse panic();
+      let www = cells[1].children[0] as Autolink;
       assert(www.style == "www" && www.destination.url == "http://www.ex.com") { www.destination.url };
-      let email = cells[2].children[0] as Autolink orelse panic();
+      let email = cells[2].children[0] as Autolink;
       assert(email.style == "email" && email.isEmail && email.destination.url == "mailto:me@x.io") { email.text };
       assert(cells[2].column == 2 && cells[2].alignment == "center") { cells[2].alignment };
       assert(rows[1].cells.length == 1) { "short rows keep the cells written" };
       let tasks = doc.taskListItems;
       assert(tasks.length == 2 && !tasks[0].checked && tasks[1].checked) { tasks.length.toString() };
       assert(tasks[1].marker == "[X]" && tasks[0].item.marker == "-") { tasks[1].marker };
-      let paragraph = tasks[0].item.children[0] as Paragraph orelse panic();
+      let paragraph = tasks[0].item.children[0] as Paragraph;
       assert(paragraph.text == "todo") { paragraph.text };
-      let url = (MarkdownParser.gfm.parse("See https://x.test/a.").children[0] as Paragraph orelse panic()).children[1] as Autolink orelse panic();
+      let url = (MarkdownParser.gfm.parse("See https://x.test/a.").children[0] as Paragraph).children[1] as Autolink;
       assert(url.style == "url" && url.text == "https://x.test/a") { url.text };
-      let angle = (parseMarkdown("<https://x.test>").children[0] as Paragraph orelse panic()).children[0] as Autolink orelse panic();
+      let angle = (parseMarkdown("<https://x.test>").children[0] as Paragraph).children[0] as Autolink;
       assert(angle.style == "angle") { angle.style };
     }
 

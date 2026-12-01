@@ -278,7 +278,7 @@ writing a string.
         for (var i = 0; i < blocks.length; i += 1) {
           let block = blocks[i];
           if (options.alerts && block is BlockQuote) {
-            let alert = alertOf(block as BlockQuote orelse panic());
+            let alert = alertOf(block as BlockQuote);
             if (alert != null) {
               renderAlert(alert, out);
               continue;
@@ -320,7 +320,7 @@ their own. Nested definitions aren't in their parents.
             if (i == last && kid is Paragraph) {
               out.line(kid);
               out.startTag("p", "<p>", kid);
-              renderInlines((kid as Paragraph orelse panic()).children, out);
+              renderInlines((kid as Paragraph).children, out);
               out.characters(" ", kid);
               footnoteBacklinks(id, n + 1, footnotes.counts[n], definition, out);
               out.endTag("p", kid);
@@ -381,7 +381,7 @@ paragraph, then the other blocks.
         out.endTag("p", quote);
         out.newline(quote);
         let kids = quote.children;
-        let first = kids[0] as Paragraph orelse panic();
+        let first = kids[0] as Paragraph;
         let inlines = first.children;
         if (alert.restAt < inlines.length) {
           out.startTag("p", "<p>", first);
@@ -676,7 +676,7 @@ and label as text, around its text rendered.
       private unresolved(view: MarkdownNode, out: HtmlOut): Void {
         let node = view.node;
         let kids = node.green.children;
-        out.characters((kids[0] as GreenToken orelse panic()).text, view);
+        out.characters((kids[0] as GreenToken).text, view);
         renderInlines(paragraphChildrenOf(node), out);
         var after = false;
         for (var i = 1; i < kids.length; i += 1) {
@@ -817,7 +817,7 @@ that line.
     let alertOf(quote: BlockQuote): Alert? {
       let kids = quote.children;
       if (kids.isEmpty || !(kids[0] is Paragraph)) { return null; }
-      let inlines = (kids[0] as Paragraph orelse panic()).children;
+      let inlines = (kids[0] as Paragraph).children;
       let line = new StringBuilder();
       var restAt = inlines.length;
       var restText = "";
@@ -828,7 +828,7 @@ that line.
           break;
         }
         if (!(inline is Text)) { return null; }
-        let text = (inline as Text orelse panic()).text;
+        let text = (inline as Text).text;
         let written = inline.asWritten;
         let breakAt = firstLineEnd(text);
         let firstLine = text.slice(String.begin, breakAt);
@@ -1134,8 +1134,8 @@ and emphasis inside emphasis is unchanged.
       let text = "****a****\n\n**b **c** d**\n\n**[**e**](/u)** ***f*** **_**g**_**\n\n*_h_*\n";
       let plain = parseMarkdown(text);
       let gfm = MarkdownParser.gfm.parse(text);
-      let outer = gfm.blocks[0] as Paragraph orelse panic();
-      let strong = outer.children[0] as Strong orelse panic();
+      let outer = gfm.blocks[0] as Paragraph;
+      let strong = outer.children[0] as Strong;
       assert(strong.children[0] is Strong && gfm.asWritten == text) { "keeps the tree" };
       let cm = plain.toHtml();
       let expectedCm = [

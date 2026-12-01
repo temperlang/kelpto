@@ -295,27 +295,27 @@ a token to them, but its text stays, and `tag` is its `StartTag`,
       let tokens = tokenizeHtml("<A HREF=\"/x\" Title='t' hidden data-n=1>Go</a><!-- c --><br/>");
       let children = tokens.children;
       assert(children.length == 5) { children.length.toString() };
-      let a = children[0] as StartTag orelse panic();
+      let a = children[0] as StartTag;
       assert(a.name == "a") { a.name };
       let names = a.attributes.join(",") { (x: Attribute): String => "${x.name}=${x.value}" };
       assert(names == "href=/x,title=t,hidden=,data-n=1") { names };
-      assert(!(a.attribute("hidden") as Attribute orelse panic()).hasValue) { "bare attribute" };
+      assert(!(a.attribute("hidden") as Attribute).hasValue) { "bare attribute" };
       assert(a.attribute("missing") == null) { "no such attribute" };
       assert(!a.selfClosing) { "not self-closing" };
-      let text = children[1] as Text orelse panic();
+      let text = children[1] as Text;
       assert(text.text == "Go") { text.text };
       assert(text.span.toString() == "39+2") { text.span.toString() };
-      let end = children[2] as EndTag orelse panic();
+      let end = children[2] as EndTag;
       assert(end.name == "a") { end.name };
-      let comment = children[3] as Comment orelse panic();
+      let comment = children[3] as Comment;
       assert(comment.text == " c ") { comment.text };
-      assert((children[4] as StartTag orelse panic()).selfClosing) { "self-closing" };
+      assert((children[4] as StartTag).selfClosing) { "self-closing" };
     }
 
     test("withValue changes only the value") {
       let text = "<p>x</p><a  HREF = '/old'  title=t>y</a>";
       let tokens = tokenizeHtml(text);
-      let href = tokens.startTags[1].attribute("href") as Attribute orelse panic();
+      let href = tokens.startTags[1].attribute("href") as Attribute;
       let edited = href.withValue("/new?a=1&b=\"2\"");
       assert(edited.asWritten == "<p>x</p><a  HREF = \"/new?a=1&amp;b=&quot;2&quot;\"  title=t>y</a>") {
         edited.asWritten
@@ -330,20 +330,20 @@ a token to them, but its text stays, and `tag` is its `StartTag`,
         "<!DOCTYPE html PUBLIC \"-//W3C//DTD HTML 4.01//EN\"><a href='?a=1&amp;b=2&copy=3' ID=x id=y>Fish &amp chips &#x80;\r\n</a ><!--a\r\nb--><div"
       );
       let children = tokens.children;
-      let doctype = children[0] as Doctype orelse panic();
+      let doctype = children[0] as Doctype;
       assert(doctype.name == "html" && doctype.systemId == null && !doctype.forceQuirks) { "doctype" };
       assert(doctype.publicId == "-//W3C//DTD HTML 4.01//EN") { doctype.publicId ?? "null" };
-      let a = children[1] as StartTag orelse panic();
+      let a = children[1] as StartTag;
       let names = a.attributes.join(",") { (x: Attribute): String => "${x.name}=${x.value}" };
       assert(names == "href=?a=1&b=2&copy=3,id=x") { names };
-      let text = children[2] as Text orelse panic();
+      let text = children[2] as Text;
       assert(text.text == "Fish & chips €\n") { text.text };
-      let comment = children[4] as Comment orelse panic();
+      let comment = children[4] as Comment;
       assert(comment.text == "a\nb") { comment.text };
-      let dropped = children[5] as DroppedTag orelse panic();
-      assert((dropped.tag as StartTag orelse panic()).name == "div") { "dropped" };
+      let dropped = children[5] as DroppedTag;
+      assert((dropped.tag as StartTag).name == "div") { "dropped" };
       assert(tokenizeHtml("<!doctype>").children[0] is Doctype) { "quirks doctype" };
-      assert((tokenizeHtml("<!doctype>").children[0] as Doctype orelse panic()).forceQuirks) { "quirks" };
+      assert((tokenizeHtml("<!doctype>").children[0] as Doctype).forceQuirks) { "quirks" };
     }
 
     test("processing instructions") {
@@ -351,12 +351,12 @@ a token to them, but its text stays, and `tag` is its `StartTag`,
       let tokens = tokenizeHtml("<?php echo a?b?><?Foo\r\nx\r\ny><?xml version=1?><?1><?a");
       let children = tokens.children;
       assert(children.length == 5) { children.length.toString() };
-      let php = children[0] as ProcessingInstruction orelse panic();
+      let php = children[0] as ProcessingInstruction;
       assert(php.target == "php" && php.data == "echo a?b") { php.data };
-      let foo = children[1] as ProcessingInstruction orelse panic();
+      let foo = children[1] as ProcessingInstruction;
       assert(foo.target == "Foo" && foo.data == "x\ny") { foo.data };
-      assert((children[2] as Comment orelse panic()).text == "?xml version=1?") { "xml" };
-      assert((children[3] as Comment orelse panic()).text == "?1") { "digit" };
-      let dropped = children[4] as DroppedTag orelse panic();
-      assert((dropped.tag as ProcessingInstruction orelse panic()).target == "a") { "dropped" };
+      assert((children[2] as Comment).text == "?xml version=1?") { "xml" };
+      assert((children[3] as Comment).text == "?1") { "digit" };
+      let dropped = children[4] as DroppedTag;
+      assert((dropped.tag as ProcessingInstruction).target == "a") { "dropped" };
     }

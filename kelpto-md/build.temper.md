@@ -9,7 +9,7 @@ method adds to the end, and `toDocument()` gives a `MarkdownDocument`.
 
 ```temper inert
 let doc = new MarkdownBuilder();
-doc.heading(1, Inlines.empty.text("Release *notes*")) orelse panic();
+doc.heading(1, Inlines.empty.text("Release *notes*"));
 doc.paragraph(
   Inlines.empty.text("Read ").strong(Inlines.empty.link(
     Inlines.empty.text("the docs"), new LinkTarget("https://example.com/a b"),
@@ -163,10 +163,10 @@ inserts (see `MarkdownEditor.insertBefore`).
         this.built = new ListBuilder<BuiltBlock>();
       }
 
-An ATX heading, `#` to `######`. Bubbles for a level outside 1 to 6.
+An ATX heading, `#` to `######`. Panics for a level outside 1 to 6.
 
-      public heading(level: Int, content: Inlines): Void throws Bubble {
-        if (level < 1 || level > 6) { bubble(); }
+      public heading(level: Int, content: Inlines): Void {
+        if (level < 1 || level > 6) { panic(); }
         let out = new StringBuilder();
         for (var i = 0; i < level; i += 1) { out.append("#"); }
         let text = writeInlines(content.pieces, headingContext);
@@ -234,12 +234,12 @@ and from what its items start with.
         built.add(new BuiltBlock("", bulletBlock, 0, itemTexts(items)));
       }
 
-An ordered list numbered from `start`, one item per builder. Bubbles
+An ordered list numbered from `start`, one item per builder. Panics
 for a start outside 0 to 999,999,999, as Markdown allows. Its
 delimiter is `.`, or `)` after an ordered list using `.`.
 
-      public orderedList(start: Int, items: List<MarkdownBuilder>): Void throws Bubble {
-        if (start < 0 || start + items.length - 1 > 999999999) { bubble(); }
+      public orderedList(start: Int, items: List<MarkdownBuilder>): Void {
+        if (start < 0 || start + items.length - 1 > 999999999) { panic(); }
         built.add(new BuiltBlock("", orderedBlock, start, itemTexts(items)));
       }
 
@@ -264,10 +264,10 @@ the Markdown, with a first list's marker (its bullet, or its
 delimiter after the numbers) other than `before`, a last list's other
 than `after`, so neither joins a list beside it, and with `starItem`,
 a first thematic break written so it can follow a `*` list marker.
-Bubbles if no marker fits: an ordered list between lists using `.`
-and `)`.
+Throws `EditRefused` if no marker fits: an ordered list between lists
+using `.` and `)`.
 
-      public markdownBetween(before: Int, after: Int, starItem: Boolean): String throws Bubble {
+      public markdownBetween(before: Int, after: Int, starItem: Boolean): String throws EditRefused {
         let out = new StringBuilder();
         var lastList = before;
         let n = built.length;
@@ -285,7 +285,9 @@ and `)`.
           } else if (block.kind == orderedBlock) {
             var delimiter = if (lastList == char'.') { char')' } else { char'.' };
             if (delimiter == avoid) { delimiter = if (delimiter == char'.') { char')' } else { char'.' }; }
-            if (delimiter == lastList || delimiter == avoid) { bubble(); }
+            if (delimiter == lastList || delimiter == avoid) {
+              throw new EditRefused("an ordered list between lists using . and )");
+            }
             let delimiterText = if (delimiter == char'.') { "." } else { ")" };
             for (var i = 0; i < block.items.length; i += 1) {
               let marker = "${(block.start + i).toString()}${delimiterText}";
@@ -340,10 +342,10 @@ blocks around it.
     let orderedBlock = 3;
 
 A bullet other than `before` and `avoid`, and if it can be, other than
-what an item starts with. Bubbles if none is left, which can't happen
+what an item starts with. Panics if none is left, which can't happen
 with only two to avoid.
 
-    let bulletFor(items: List<String>, before: Int, avoid: Int): Int throws Bubble {
+    let bulletFor(items: List<String>, before: Int, avoid: Int): Int {
       let markers = [char'-', char'+', char'*'];
       for (var pass = 0; pass < 2; pass += 1) {
         for (var m = 0; m < markers.length; m += 1) {
@@ -357,7 +359,7 @@ with only two to avoid.
           if (ok) { return candidate; }
         }
       }
-      bubble()
+      panic()
     }
 
 `text`'s lines, each ending `\n`, `\r\n`, or `\r`, with every line
@@ -870,7 +872,7 @@ The characters for the run of neighboring emphasis `pieces[i]` to
         } else if (atStart) {
           if (flip) { run } else { otherRun(run) }
         } else {
-          let first = pieces[i] as DelimitedPiece orelse panic();
+          let first = pieces[i] as DelimitedPiece;
           let star = isOpen(char'*', first.strong) && !isOpen(char'_', first.strong);
           if (star != flip) { char'_' } else { char'*' }
         };
@@ -1057,7 +1059,7 @@ and `&` where it would start a character reference.
 
 `escapeHtml` comes from render.temper.md's import, as above.
 
-    test("MarkdownBuilder writes a document") {
+    test("MarkdownBuilder writes a document") { test =>
       let b = new MarkdownBuilder();
       b.heading(1, Inlines.empty.text("Release *notes*")) orelse panic();
       b.paragraph(
@@ -1088,22 +1090,20 @@ and `&` where it would start a character reference.
       assert(b.toMarkdown() == expected) { b.toMarkdown() };
       let doc = b.toDocument();
       assert(doc.headings[0].text == "Release *notes*") { doc.headings[0].text };
-      let paragraph = doc.children[2] as Paragraph orelse panic();
+      let paragraph = doc.children[2] as Paragraph;
       assert(paragraph.text == "Read the docs, then `run` it.\n1. Not a list") { paragraph.text };
       assert(doc.links[0].destination?.url == "https://example.com/a b") { "destination" };
       assert(doc.links[0].title == "Docs") { "title" };
       assert(doc.codeBlocks[0].code == "make\nmake ```test```\n") { doc.codeBlocks[0].code };
       let lists = doc.blocks.filter { (block: BlockChild): Boolean => block is ListBlock };
       assert(lists.length == 3) { lists.length.toString() };
-      let ordered = lists[2] as ListBlock orelse panic();
+      let ordered = lists[2] as ListBlock;
       assert(ordered.start == 9 && ordered.items.length == 2) { "ordered" };
-      assert(!(lists[0] as ListBlock orelse panic()).tight) { "a block quote after a paragraph" };
+      assert(!(lists[0] as ListBlock).tight) { "a block quote after a paragraph" };
       let empty = new MarkdownBuilder();
       empty.paragraph(Inlines.empty.lineBreak().emphasis(Inlines.empty));
       assert(empty.toMarkdown() == "") { empty.toMarkdown() };
-      var bubbled = false;
-      b.heading(7, Inlines.empty) orelse do { bubbled = true; };
-      assert(bubbled) { "level 7 bubbles" };
+      test.assertPanics("level 7") { b.heading(7, Inlines.empty); }
     }
 
 Hostile strings, each put everywhere text goes, read back as written
@@ -1149,18 +1149,18 @@ Hostile strings, each put everywhere text goes, read back as written
             assert(html.split("<p>a<br />")[0] == start) {
               "${what}: ${html}"
             };
-            let breaks = blocks[4] as Paragraph orelse panic();
+            let breaks = blocks[4] as Paragraph;
             assert(breaks.text == "a\n${want}\n${want}") { "${what}: ${breaks.text}" };
-            let code = blocks[5] as Paragraph orelse panic();
-            assert((code.children[0] as CodeSpan orelse panic()).code == want) { what };
+            let code = blocks[5] as Paragraph;
+            assert((code.children[0] as CodeSpan).code == want) { what };
             assert(code.text == "${want}${want}") { what };
             let link = doc.links[0];
             assert(link.text == want) { what };
             assert(link.destination?.url == encodedLines(s)) { what };
             assert(link.title == want) { what };
-            let linked = blocks[6] as Paragraph orelse panic();
+            let linked = blocks[6] as Paragraph;
             assert(linked.children.length >= 1 && linked.text == "${want}${want}${want}") { what };
-            let image = (blocks[7] as Paragraph orelse panic()).children[0] as Image orelse panic();
+            let image = (blocks[7] as Paragraph).children[0] as Image;
             assert(image.alt == want && image.destination?.url == encodedLines(s)) { what };
           }
           let block = doc.codeBlocks[0];
@@ -1182,7 +1182,7 @@ every run.
       public constructor(seed: Int) { this.seed = seed; }
       public below(n: Int): Int {
         seed = (seed * 75 + 74) % 65537;
-        let r = seed % n orelse panic();
+        let r = seed % n;
         r
       }
     }
@@ -1240,7 +1240,7 @@ retries but can't always avoid (see the README).
           let blocks = doc.children;
           if (!blocks.isEmpty) {
             assert(blocks.length == 1 && blocks[0] is Paragraph) { markdown };
-            shapeOfViews((blocks[0] as Paragraph orelse panic()).children, got);
+            shapeOfViews((blocks[0] as Paragraph).children, got);
           }
           assert(joinedText(got.toString()) == want) {
             "${markdown}\n got ${joinedText(got.toString())}\nwant ${want}"

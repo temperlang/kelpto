@@ -538,7 +538,7 @@ its depth there.
           var at = block;
           while (!isOpen(at)) {
             closed.add(at);
-            at = at.parent as BlockData orelse panic();
+            at = at.parent as BlockData;
           }
           for (var i = closed.length - 1; i >= 0; i -= 1) {
             builder.startNode(kindOfBlock(closed[i]));
@@ -1507,8 +1507,8 @@ image.
       let labels = new ListBuilder<String>();
       for (var i = 0; i < definitions.length; i += 1) { labels.add(definitions[i].label); }
       assert(joined(labels.toList()) == "num") { joined(labels.toList()) };
-      let quote = doc.children[2] as BlockQuote orelse panic();
-      let note = quote.children[0] as FootnoteDefinition orelse panic();
+      let quote = doc.children[2] as BlockQuote;
+      let note = quote.children[0] as FootnoteDefinition;
       assert(note.asWritten == "[^n]: A *note*.\n") { note.asWritten };
       let after = quote.children;
       assert(note.children[0] is Paragraph && after[after.length - 1] is IndentedCode) { "the `>` line ends it" };
@@ -1612,10 +1612,10 @@ edited document renders as its text parses.
         let again = MarkdownParser.gfm.parse(edits[i].asWritten).toHtml();
         assert(edits[i].toHtml() == again) { again };
       }
-      let bad = do { doc.footnoteDefinitions[0].withLabel("a b"); "accepted" } orelse "bubbled";
-      assert(bad == "bubbled") { "a label can't hold a space" };
-      let empty = do { doc.footnoteReferences[0].withLabel(""); "accepted" } orelse "bubbled";
-      assert(empty == "bubbled") { "nor be empty" };
+      let bad = do { doc.footnoteDefinitions[0].withLabel("a b"); "accepted" } orelse "refused";
+      assert(bad == "refused") { "a label can't hold a space" };
+      let empty = do { doc.footnoteReferences[0].withLabel(""); "accepted" } orelse "refused";
+      assert(empty == "refused") { "nor be empty" };
       let cell = MarkdownParser.gfm.parse("| a |\n| - |\n| [^p\\|q] |\n").footnoteReferences[0];
       let cellEdit = cell.withLabel("r") orelse panic();
       assert(cellEdit.asWritten == "| a |\n| - |\n| [^r] |\n") { cellEdit.asWritten };

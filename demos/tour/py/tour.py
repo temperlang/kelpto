@@ -5,7 +5,7 @@ the same text. See demos/README.md for how to run them.
 """
 
 from kelpto_md import (
-    Heading, Inlines, Link, LinkReferenceDefinition, LinkTarget, MarkdownBuilder, MarkdownParser, MarkdownRenderer,
+    EditRefused, Heading, Inlines, Link, LinkReferenceDefinition, LinkTarget, MarkdownBuilder, MarkdownParser, MarkdownRenderer,
     Paragraph, parse_markdown,
 )
 from kelpto_html import Element, FragmentContext, SanitizerPolicy, parse_html, parse_html_fragment, tokenize_html
@@ -89,11 +89,6 @@ edited = edited.task_list_items[2].with_checked(True)
 edited = edited.link_reference_definitions[0].with_destination(LinkTarget("https://example.com/new"))
 changes(text, edited.as_written)
 print(f"at level 2: {shown(edited.headings[0].with_level(2).headings[0].as_written)}")
-try:
-    edited.headings[0].with_level(7)
-    print("level 7: done")
-except RuntimeError:
-    print("level 7: throws")
 
 section("3. Render, safe by default")
 
@@ -132,7 +127,7 @@ print(shown(renamed.as_written))
 try:
     notes.footnote_definitions[0].with_label("two words")
     print("label 'two words': done")
-except RuntimeError:
+except EditRefused:
     print("label 'two words': throws")
 
 section("6. Walk and transform")

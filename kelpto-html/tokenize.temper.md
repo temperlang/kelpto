@@ -374,7 +374,7 @@ Called only when no node but the root is open.
         if (!hasSink) { return; }
         let count = builder.checkpoint();
         while (delivered < count) {
-          let green = builder.childAt(delivered) as GreenNode orelse panic();
+          let green = builder.childAt(delivered) as GreenNode;
           sinkState = sink.take(green, deliveredWidth, delivered);
           deliveredWidth += green.width;
           delivered += 1;
