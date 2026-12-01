@@ -32,7 +32,7 @@ public class Edits {
         [docs]:   https://example.com/old
         [^why]: GitHub has them.
         """;
-        MarkdownDocument doc = MarkdownParser.gfm.parse(text);
+        MarkdownDocument doc = MarkdownParser.getGfm().parse(text);
         doc = doc.getHeadings().get(0).withText("Release notes, “0.2” \"final\" \\ ok");
         doc = doc.getTables().get(0).getHeader().getCells().get(1).withText("State");
         doc = doc.getTables().get(0).getRows().get(1).getCells().get(2).withText("0.2");

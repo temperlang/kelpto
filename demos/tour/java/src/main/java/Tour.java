@@ -123,7 +123,7 @@ public final class Tour {
 
             [docs]: https://example.com/old
             """;
-        MarkdownDocument doc = MarkdownParser.gfm.parse(text);
+        MarkdownDocument doc = MarkdownParser.getGfm().parse(text);
         System.out.println("printed back exactly: " + doc.getAsWritten().equals(text));
         Heading heading = doc.getHeadings().get(0);
         System.out.println("heading " + heading.getLevel() + ": " + heading.getText());
@@ -169,20 +169,20 @@ public final class Tour {
         section("4. GitHub Flavored Markdown");
 
         String gfmText = "~~Old~~ New: www.example.com\n\n| a | b |\n|---|:-:|\n| 1 | 2 |\n\n- [ ] ship it\n";
-        MarkdownDocument gfm = MarkdownParser.gfm.parse(gfmText);
+        MarkdownDocument gfm = MarkdownParser.getGfm().parse(gfmText);
         rendered("GFM", gfm.toHtml());
         TableCell cell = gfm.getTables().get(0).getRows().get(0).getCells().get(1);
         System.out.println("cell " + cell.getText() + ": column " + cell.getColumn() + ", " + cell.getAlignment());
-        MarkdownDocument plain = MarkdownParser.commonMark.parse(gfmText);
+        MarkdownDocument plain = MarkdownParser.getCommonMark().parse(gfmText);
         System.out.println("as CommonMark: tables " + plain.getTables().size() + ", task items " + plain.getTaskListItems().size());
-        MarkdownDocument tablesOnly = MarkdownParser.commonMark.withTables(true).parse(gfmText);
+        MarkdownDocument tablesOnly = MarkdownParser.getCommonMark().withTables(true).parse(gfmText);
         System.out.println("tables alone: tables " + tablesOnly.getTables().size() + ", task items " + tablesOnly.getTaskListItems().size());
         MarkdownDocument checked = gfm.getTaskListItems().get(0).withChecked(true);
         System.out.println("checked: " + shown(checked.getTaskListItems().get(0).getAsWritten()));
 
         section("5. Footnotes");
 
-        MarkdownDocument notes = MarkdownParser.gfm.parse("Lossless[^1], always.\n\n[^1]: Every byte.\n");
+        MarkdownDocument notes = MarkdownParser.getGfm().parse("Lossless[^1], always.\n\n[^1]: Every byte.\n");
         FootnoteReference reference = notes.getFootnoteReferences().get(0);
         System.out.println("reference " + reference.getLabel() + " -> definition " + labelOf(reference.getDefinition()));
         rendered("html", notes.toHtml());
@@ -230,12 +230,12 @@ public final class Tour {
         String name = "<Ana> #1";
         String said = "*really*";
         MarkdownBuilder b = new MarkdownBuilder();
-        b.heading(2, Inlines.empty.text("Report for " + name));
+        b.heading(2, Inlines.getEmpty().text("Report for " + name));
         b.paragraph(
-            Inlines.empty.text("Said: ").emphasis(Inlines.empty.text(said)).text(" see ")
-                .link(Inlines.empty.text("the [docs]"), new LinkTarget("docs/read me.md")));
+            Inlines.getEmpty().text("Said: ").emphasis(Inlines.getEmpty().text(said)).text(" see ")
+                .link(Inlines.getEmpty().text("the [docs]"), new LinkTarget("docs/read me.md")));
         MarkdownBuilder first = new MarkdownBuilder();
-        first.paragraph(Inlines.empty.text("1. first, `x`"));
+        first.paragraph(Inlines.getEmpty().text("1. first, `x`"));
         MarkdownBuilder second = new MarkdownBuilder();
         second.codeBlock("py", "print('```')\n");
         b.bulletList(List.of(first, second));
@@ -252,9 +252,9 @@ public final class Tour {
         String advice = "# Notes\n\n> Old advice.\n> # Tip\n\n- one\n- two\n\nDraft, remove me.\n\nThe end.\n";
         MarkdownDocument adviceDoc = parseMarkdown(advice);
         MarkdownBuilder warning = new MarkdownBuilder();
-        warning.paragraph(Inlines.empty.strong(Inlines.empty.text("Careful:")).text(" it's *hot*."));
+        warning.paragraph(Inlines.getEmpty().strong(Inlines.getEmpty().text("Careful:")).text(" it's *hot*."));
         MarkdownBuilder also = new MarkdownBuilder();
-        also.paragraph(Inlines.empty.text("Also: *this*."));
+        also.paragraph(Inlines.getEmpty().text("Also: *this*."));
         // Blocks from a builder, where they go, with the prefixes of the block
         // quote or list item around them; the rest stays as written.
         MarkdownEditor adviceEditor = adviceDoc.editor();
@@ -266,7 +266,7 @@ public final class Tour {
             } else if (view instanceof Paragraph p && p.getText().equals("Draft, remove me.")) {
                 adviceEditor.remove(p);
             } else if (view instanceof Heading h && h.getText().equals("Tip")) {
-                adviceEditor.setContent(h, Inlines.empty.text("Tip ").code("#1"));
+                adviceEditor.setContent(h, Inlines.getEmpty().text("Tip ").code("#1"));
             }
         }
         MarkdownDocument advised = adviceEditor.toDocument();
@@ -308,6 +308,6 @@ public final class Tour {
         // That tree, sanitized: only what the policy allows, with every URL checked.
         MarkdownDocument untrusted = parseMarkdownWithHtml("[a](javascript:alert(1)) <b onclick=x>b</b><script>alert(2)</script>\n");
         rendered("safe", renderSafe(untrusted).getHtml());
-        rendered("text only", renderSafe(parseMarkdownWithHtml("# *a* [b](/c)\n"), SanitizerPolicy.textOnly).getHtml());
+        rendered("text only", renderSafe(parseMarkdownWithHtml("# *a* [b](/c)\n"), SanitizerPolicy.getTextOnly()).getHtml());
     }
 }

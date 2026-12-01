@@ -12,7 +12,7 @@ public class Edits {
         > next\\\\
         end "q"\
         """;
-        MarkdownDocument doc = MarkdownParser.commonMark.parse(text);
+        MarkdownDocument doc = MarkdownParser.getCommonMark().parse(text);
         doc = doc.getLinks().get(0).withDestination(new LinkTarget("/h?a=\"b\"&c=\\d"));
         doc = doc.getLinks().get(1).withDestination(new LinkTarget("/b`${c}`??=)\"]]"));
         doc = doc.getHeadings().get(0).withText("Tab\there, \"quotes\" \\ ??= ]] )\"");

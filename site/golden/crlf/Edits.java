@@ -14,7 +14,7 @@ public class Edits {
             + "| 1 | 2 |\r\n"
             + "\r\n"
             + "- [ ] täsk\r\n";
-        MarkdownDocument doc = MarkdownParser.gfm.parse(text);
+        MarkdownDocument doc = MarkdownParser.getGfm().parse(text);
         doc = doc.getLinks().get(0).withDestination(new LinkTarget("/ünï 😀"));
         doc = doc.getTables().get(0).getRows().get(0).getCells().get(0).withText("naïve ☕");
         doc = doc.getTaskListItems().get(0).withChecked(true);
