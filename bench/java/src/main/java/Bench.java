@@ -25,7 +25,7 @@ import kelpto_md.MarkdownRenderer;
 
 public class Bench {
     static Map<String, ToLongFunction<String>> kelpto() {
-        MarkdownParser parser = MarkdownParser.commonMark;
+        MarkdownParser parser = MarkdownParser.getCommonMark();
         MarkdownRenderer renderer = new MarkdownRenderer().withRawHtmlTrusted();
         return Map.of(
             "parse", text -> parser.parse(text).getSpan().getEnd(),

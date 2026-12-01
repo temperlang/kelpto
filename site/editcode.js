@@ -291,7 +291,7 @@ const SPELLINGS = {
     open: "\npublic class Edits {\n    public static void main(String[] args) {\n",
     close: "    }\n}\n",
     text: ["        String text = ", (s) => javaText(s, "        "), ";\n"],
-    parse: (gfm) => `        MarkdownDocument doc = MarkdownParser.${gfm ? "gfm" : "commonMark"}.parse(text);\n`,
+    parse: (gfm) => `        MarkdownDocument doc = MarkdownParser.${gfm ? "getGfm" : "getCommonMark"}().parse(text);\n`,
     part: (expr, name, index) => `${expr}.get${pascal(name)}()${index === undefined ? "" : `.get(${index})`}`,
     call: (expr, method, arg) => `${expr}.${method}(${arg})`,
     value: javaEscaped,
