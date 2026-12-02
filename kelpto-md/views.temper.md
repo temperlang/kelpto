@@ -584,7 +584,7 @@ marker: the number of `#`, or a setext underline's character, kept
 the same length. Panics for a level outside 1 to 6, and gives null
 past 2 for a setext heading, which has no such levels.
 
-      public withLevel(level: Int): MarkdownDocument? { applied(headingLevelEdit(node, level) ?? return null) }
+      public withLevel(level: Int): MarkdownDocument? { applied(headingLevelEdit(node, level)?) }
     }
 
     let applied(edit: Replacement): MarkdownDocument { new MarkdownDocument(edit.apply()) }
@@ -661,14 +661,14 @@ for empty text, since a paragraph can't be empty (remove it with an
 editor instead).
 
       public withText(text: String): MarkdownDocument? {
-        applied(paragraphContentEdit(node, plainInlines(text)) ?? return null)
+        applied(paragraphContentEdit(node, plainInlines(text))?)
       }
 
 As `withText`, with rich content, written as
 `MarkdownBuilder.paragraph` writes it.
 
       public withContent(content: Inlines): MarkdownDocument? {
-        applied(paragraphContentEdit(node, content) ?? return null)
+        applied(paragraphContentEdit(node, content)?)
       }
     }
 
@@ -718,7 +718,7 @@ Only the info string changes; the fences, whitespace, and code stay as
 written. Null if `info` has a line break, or a backtick after a
 backtick fence, which would change what the fence means.
 
-      public withInfo(info: String): MarkdownDocument? { applied(infoEdit(node, info) ?? return null) }
+      public withInfo(info: String): MarkdownDocument? { applied(infoEdit(node, info)?) }
     }
 
     let infoEdit(node: RedNode, info: String): Replacement? {
@@ -830,7 +830,7 @@ Null if `target` has a line break, which a destination
 can't hold.
 
       public withDestination(target: LinkTarget): MarkdownDocument? {
-        applied(destinationEdit(node, target) ?? return null)
+        applied(destinationEdit(node, target)?)
       }
     }
 
@@ -868,7 +868,7 @@ Replaces the destination of a definition or inline link with `target`,
 or puts one in after `(` and any whitespace if there was none.
 
     let destinationEdit(node: RedNode, target: LinkTarget): Replacement? {
-      let written = new GreenToken(linkDestinationKind, writeDestination(target.url) ?? return null);
+      let written = new GreenToken(linkDestinationKind, writeDestination(target.url)?);
       let old = node.childOfKind(linkDestinationKind);
       if (old != null) {
         return new Replacement(old, written);
@@ -1163,7 +1163,7 @@ unless
 `label` is a valid one (see `checkFootnoteLabel`).
 
       public withLabel(label: String): MarkdownDocument? {
-        applied(footnoteDefinitionLabelEdit(node, label) ?? return null)
+        applied(footnoteDefinitionLabelEdit(node, label)?)
       }
     }
 
@@ -1507,7 +1507,7 @@ changes. Null if `target` has a line break, or for a reference
 link, whose destination is its definition's: edit that instead.
 
       public withDestination(target: LinkTarget): MarkdownDocument? {
-        applied(linkDestinationEdit(node, target) ?? return null)
+        applied(linkDestinationEdit(node, target)?)
       }
     }
 
@@ -1533,7 +1533,7 @@ The description as plain text, as `alt` gets it.
 As `Link.withDestination`.
 
       public withDestination(target: LinkTarget): MarkdownDocument? {
-        applied(linkDestinationEdit(node, target) ?? return null)
+        applied(linkDestinationEdit(node, target)?)
       }
     }
 
@@ -1746,7 +1746,7 @@ label. Null unless `label` is a valid one (see
 `checkFootnoteLabel`).
 
       public withLabel(label: String): MarkdownDocument? {
-        applied(footnoteReferenceLabelEdit(node, label) ?? return null)
+        applied(footnoteReferenceLabelEdit(node, label)?)
       }
     }
 

@@ -343,8 +343,8 @@ can't sit as asked (see "Inserting, removing, and replacing blocks").
 Panics if a view came from another document.
 
       public toDocument(): MarkdownDocument? {
-        let splices = blockSplices(root, blockEdits.toList()) ?? return null;
-        new MarkdownDocument(editAll(root, edits.toList(), splices) ?? return null)
+        let splices = blockSplices(root, blockEdits.toList())?;
+        new MarkdownDocument(editAll(root, edits.toList(), splices)?)
       }
     }
 

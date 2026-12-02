@@ -53,8 +53,8 @@ kinds that hold them, to find the same container in a parse.
           conts.add("> ");
           kinds.add(id);
         } else if (id == listItemKind.id) {
-          let width = itemContentWidth(node) ?? return null;
-          opens.add(markerOfWidth(width) ?? return null);
+          let width = itemContentWidth(node)?;
+          opens.add(markerOfWidth(width)?);
           conts.add(spacesOf(width));
           kinds.add(id);
         } else if (id == footnoteDefinitionKind.id) {
@@ -142,7 +142,7 @@ for the line after is kept, for a block whose line had none.
     let parsedInContainer(
       container: RedNode, body: String, atStart: Boolean, endPrefix: Boolean,
     ): List<GreenElement>? {
-      let prefixes = prefixesOf(container) ?? return null;
+      let prefixes = prefixesOf(container)?;
       let text = "${prefixes.open}#\n${prefixed(body, prefixes.cont, prefixes.cont)}${prefixes.cont}#\n";
       let extensions = inlineExtensionsOf(container);
       var node = redRoot(parseWith(text, opaqueRawHtml, extensions));
@@ -191,7 +191,7 @@ Null for empty content, since a paragraph can't be empty.
     let paragraphContentEdit(node: RedNode, content: Inlines): Replacement? {
       let text = writeInlines(content.pieces, paragraphContext);
       if (text.isEmpty) { return null; }
-      let parsed = parsedInContainer(node.parent as RedNode, "${text}\n", true, false) ?? return null;
+      let parsed = parsedInContainer(node.parent as RedNode, "${text}\n", true, false)?;
       if (parsed.length != 1 || parsed[0].kind.id != paragraphKind.id) { panic(); }
       let made = (parsed[0] as GreenNode).children;
       let kids = new ListBuilder<GreenElement>();
