@@ -422,13 +422,13 @@ Panics if a view came from another document.
       assert(edited.footnoteReferences[0].definition?.label == "m") { "references follow" };
       assert(editor.setText(headings[0], "x"));
       assert(editor.toDocument() == null) { "setText and setLevel on one heading overlap" };
-      test.assertPanics("a link has no setText") { editor.setText(doc.links[0], "x"); }
+      test.assertPanics("a link has no setText") { ignore(editor.setText(doc.links[0], "x")); }
       let other = parseMarkdown("# One\n");
       let foreign = if (other.editor().setLevel(headings[1], 1)) { "accepted" } else { "refused" };
       assert(foreign == "accepted") { "setLevel alone can't tell" };
       let mixed = other.editor();
       assert(mixed.setLevel(headings[1], 1));
-      test.assertPanics("toDocument checks views come from its document") { mixed.toDocument(); }
+      test.assertPanics("toDocument checks views come from its document") { ignore(mixed.toDocument()); }
       assert((doc.editor().toDocument() ?? panic()).asWritten == text) { "no edits" };
     }
 

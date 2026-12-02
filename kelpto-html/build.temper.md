@@ -357,6 +357,7 @@ A node from no token, so without data or attributes: the document,
 a fragment's root and context, an implied element, or a template's
 contents.
 
+      @ignoredResult
       private addSynthetic(kind: Int, name: String, space: Int): Int {
         tree.add(kind, name, space, "", -1, 0, noStrings)
       }
@@ -766,6 +767,7 @@ so an `option` leaving it can update `selectedcontent` (see
 adoption agency algorithm's removals count too, as in browsers, which
 finish an element either way.
 
+      @ignoredResult
       private pop(): Int {
         let node = stack.removeLast();
         if (sawSelectedContent) { optionClosed(node); }
@@ -849,6 +851,10 @@ The appropriate place for inserting a node, with foster parenting.
         id
       }
 
+The insertions, `addSynthetic`, and `pop` give the node's id, which
+most steps don't need, so they're marked `@ignoredResult`.
+
+      @ignoredResult
       private insertElement(t: TreeToken, name: String, space: Int): Int {
         let id = createElement(t, name, space);
         place(current());
@@ -868,10 +874,12 @@ The appropriate place for inserting a node, with foster parenting.
         id
       }
 
+      @ignoredResult
       private insertHtml(t: TreeToken): Int { insertElement(t, t.name, htmlNs) }
 
 An element the standard implies, from no token.
 
+      @ignoredResult
       private insertImplied(name: String): Int {
         let id = addSynthetic(elementNode, name, htmlNs);
         place(current());

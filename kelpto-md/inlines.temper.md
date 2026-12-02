@@ -281,6 +281,7 @@ a node.
         item
       }
 
+      @ignoredResult
       private newNode(kind: Kind): Int {
         let item = newItem(kind, start, start);
         nodes.set(item, true);
@@ -299,8 +300,10 @@ a node.
       }
 
 Appends a token to `parent`, unless it's empty; `textToken` appends a
-textual one.
+textual one. Both give the token's item, or -1 for none, which callers
+rarely need, so they and `newNode` are marked `@ignoredResult`.
 
+      @ignoredResult
       private token(parent: Int, kind: Kind, start: StringIndex, end: StringIndex): Int {
         if (start >= end) { return -1; }
         let item = newItem(kind, start, end);
@@ -308,6 +311,7 @@ textual one.
         item
       }
 
+      @ignoredResult
       private textToken(parent: Int, kind: Kind, start: StringIndex, end: StringIndex): Int {
         if (start >= end) { return -1; }
         let item = newTextItem(kind, start, end);
@@ -1674,8 +1678,9 @@ Each must roundtrip, and render without failing.
         }
         let text = out.toString();
         let doc = parseMarkdown(text);
-        doc.toHtml();
-        new MarkdownRenderer().withRawHtmlTrusted().render(doc);
+        // Rendering only has to finish, without panicking.
+        ignore(doc.toHtml());
+        ignore(new MarkdownRenderer().withRawHtmlTrusted().render(doc));
         if (doc.asWritten != text) {
           failures += 1;
           if (first == "") { first = text; }

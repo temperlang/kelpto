@@ -295,7 +295,8 @@ held is taken first.
         }
         let token = last as GreenNode;
         if (state == 0 && !unfinished(token)) {
-          forward(token, heldOffset, heldIndex);
+          // Nothing follows, so the tokenizer state it gives doesn't matter.
+          ignore(forward(token, heldOffset, heldIndex));
         } else {
           carryFrom = heldOffset;
           carryState = state;
@@ -306,7 +307,8 @@ held is taken first.
         let last = held;
         if (last != null) {
           held = null;
-          forward(last, heldOffset, heldIndex);
+          // Held tokens aren't start tags, so they give no tokenizer state.
+          ignore(forward(last, heldOffset, heldIndex));
         }
       }
 
