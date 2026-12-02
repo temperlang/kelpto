@@ -1679,8 +1679,8 @@ Each must roundtrip, and render without failing.
         let text = out.toString();
         let doc = parseMarkdown(text);
         // Rendering only has to finish, without panicking.
-        ignore(doc.toHtml());
-        ignore(new MarkdownRenderer().withRawHtmlTrusted().render(doc));
+        _ = doc.toHtml();
+        _ = new MarkdownRenderer().withRawHtmlTrusted().render(doc);
         if (doc.asWritten != text) {
           failures += 1;
           if (first == "") { first = text; }

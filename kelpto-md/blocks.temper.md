@@ -261,7 +261,7 @@ prefix matched or opened.
         while (current.id != document.id) {
           current = finalize(current);
         }
-        ignore(finalize(document)); // Closing the document gives itself.
+        _ = finalize(document); // Closing the document gives itself.
         setLastLines();
       }
 

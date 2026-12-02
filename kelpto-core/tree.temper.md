@@ -524,7 +524,7 @@ unclear. A splice's range outside its parent's children panics.
 
 The root itself: nothing else can change with it.
 
-          ignore(pathTo(root.green, target)); // Only to check it's in this tree.
+          _ = pathTo(root.green, target); // Only to check it's in this tree.
           if (n > 1) { return null; }
           return redRoot(replacement.replacement as GreenNode);
         }
@@ -789,7 +789,7 @@ rebuilt once; the child list is copied once.
       assert(twice == "refused") { "the same target twice" };
       let other = redRoot(new GreenNode(nodeKind, [new GreenToken(tokenKind, "zz")]));
       let foreign = new Replacement(other.children[0], new GreenToken(tokenKind, "y"));
-      test.assertPanics("a target from another tree") { ignore(replaceAll(root, [foreign])); }
+      test.assertPanics("a target from another tree") { _ = replaceAll(root, [foreign]); }
     }
 
     test("editAll inserts, removes, and replaces children with replacements") { test =>
@@ -821,5 +821,5 @@ rebuilt once; the child list is copied once.
       assert(crossing == null) { "ranges sharing a child" };
       let beside = editAll(root, [new Replacement(a, x)], [new Splice(root, 1, 1, [y])]) ?? panic();
       assert(beside.asWritten == "xybécd") { beside.asWritten };
-      test.assertPanics("past the end") { ignore(editAll(root, noReplacements, [new Splice(root, 4, 4, [x])])); }
+      test.assertPanics("past the end") { _ = editAll(root, noReplacements, [new Splice(root, 4, 4, [x])]); }
     }

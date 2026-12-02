@@ -2050,7 +2050,7 @@ Edits change only their own span: the text before and after it stays.
       assert(setext.asWritten == "> ## Two\n\nSetext\n======\n") { setext.asWritten };
       let tooDeep = if (doc.headings[1].withLevel(3) == null) { "refused" } else { "accepted" };
       assert(tooDeep == "refused") { "setext headings have two levels" };
-      test.assertPanics("levels go to 6") { ignore(doc.headings[0].withLevel(7)); }
+      test.assertPanics("levels go to 6") { _ = doc.headings[0].withLevel(7); }
       assert(doc.asWritten == text) { "the old document is unchanged" };
     }
 

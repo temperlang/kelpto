@@ -269,7 +269,7 @@ A renderer that highlights code blocks with `highlighter` (see
 Renders `doc` as `render` does, handing `sink` each part instead of
 writing a string.
 
-      public renderTo(doc: MarkdownDocument, sink: RenderSink): Void { ignore(renderWith(doc, sink)); }
+      public renderTo(doc: MarkdownDocument, sink: RenderSink): Void { _ = renderWith(doc, sink); }
 
       private renderWith(doc: MarkdownDocument, sink: RenderSink?): HtmlOut {
         let footnotes = if (hasFootnotes(doc.node)) { new FootnoteIndex(doc.node) } else { null };
