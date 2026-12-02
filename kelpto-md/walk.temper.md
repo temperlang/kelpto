@@ -24,15 +24,15 @@ let all = doc.descendants;
 for (var i = 0; i < all.length; i += 1) {
   let view = all[i];
   when (view) {
-    is Heading -> editor.setLevel(view, view.level + 1) orelse panic();
+    is Heading -> editor.setLevel(view, view.level + 1) || panic();
     is Link -> if (view.style == "inline") {
-      editor.setDestination(view, new LinkTarget("/docs/${view.destination?.url ?? ""}")) orelse panic();
+      editor.setDestination(view, new LinkTarget("/docs/${view.destination?.url ?? ""}")) || panic();
     };
-    is LinkReferenceDefinition -> editor.setDestination(view, new LinkTarget("/docs/${view.destination.url}")) orelse panic();
+    is LinkReferenceDefinition -> editor.setDestination(view, new LinkTarget("/docs/${view.destination.url}")) || panic();
     else -> do {};
   }
 }
-(editor.toDocument() orelse panic()).asWritten; // "## Intro\n\nSee [a](/docs/a.md) and [b][].\n\n[b]: /docs/b.md\n"
+(editor.toDocument() ?? panic()).asWritten; // "## Intro\n\nSee [a](/docs/a.md) and [b][].\n\n[b]: /docs/b.md\n"
 ```
 
 ## Walking
@@ -127,7 +127,7 @@ counts the others.
     let parentViewOf(node: RedNode): MarkdownNode? {
       var up = node.parent;
       while (up != null) {
-        let red = up as RedNode orelse panic();
+        let red = up as RedNode;
         if (red.parent == null) { return new MarkdownDocument(red); }
         if (!red.hasKind(inlineContentKind)) { return holderViewOf(red); }
         up = red.parent;
@@ -139,7 +139,7 @@ counts the others.
       var depth = 0;
       var up = node.parent;
       while (up != null) {
-        let red = up as RedNode orelse panic();
+        let red = up as RedNode;
         if (!red.hasKind(inlineContentKind)) { depth += 1; }
         up = red.parent;
       }
@@ -187,7 +187,7 @@ the root.
           red = up;
         }
       }
-      view as MarkdownNode orelse panic()
+      view as MarkdownNode
     }
 
     let isBlockKind(id: Int): Boolean {
@@ -213,10 +213,16 @@ edit needs views of that new document, found again. An editor instead
 takes many edits of views of one document, each worked out against
 that document, and `toDocument()` builds the new one in one pass (see
 kelpto-core's `editAll`). Its `set…` methods match the views' `with…`
-edits, and bubble where those do, or for a view that has no such edit.
+edits, and give false where those give null (changing nothing), and
+panic for a view that has no such edit.
 Its block edits take what a `MarkdownBuilder` built, as the editor
 finds it when the edit is made (see "Inserting, removing, and
 replacing blocks").
+
+An edit the document can't hold as asked, such as an empty paragraph,
+a line break in a destination, or edits that overlap, gives null (or
+false). Misuse, such as a view with no such edit, a level outside 1 to
+6, or a view from another document, panics instead.
 
     export class MarkdownEditor {
       private root: RedNode;
@@ -235,49 +241,54 @@ How many edits it holds.
 
 As `withText` on a `Heading`, a `Paragraph`, or a `TableCell`.
 
-      public setText(view: MarkdownNode, text: String): Void throws Bubble {
+      public setText(view: MarkdownNode, text: String): Boolean {
         when (view) {
           is Heading -> edits.add(headingTextEdit(view.node, text));
-          is Paragraph -> edits.add(paragraphContentEdit(view.node, Inlines.empty.text(text)));
+          is Paragraph -> edits.add(paragraphContentEdit(view.node, Inlines.empty.text(text)) ?? return false);
           is TableCell -> edits.add(cellTextEdit(view.node, text));
-          else -> bubble();
+          else -> panic();
         }
+        true
       }
 
 As `withContent` on a `Heading`, a `Paragraph`, or a `TableCell`:
 rich content, written as `MarkdownBuilder` writes it.
 
-      public setContent(view: MarkdownNode, content: Inlines): Void throws Bubble {
+      public setContent(view: MarkdownNode, content: Inlines): Boolean {
         when (view) {
           is Heading -> edits.add(headingContentEdit(view.node, content));
-          is Paragraph -> edits.add(paragraphContentEdit(view.node, content));
+          is Paragraph -> edits.add(paragraphContentEdit(view.node, content) ?? return false);
           is TableCell -> edits.add(cellContentEdit(view.node, content));
-          else -> bubble();
+          else -> panic();
         }
+        true
       }
 
 As `Heading.withLevel`.
 
-      public setLevel(heading: Heading, level: Int): Void throws Bubble {
-        edits.add(headingLevelEdit(heading.node, level));
+      public setLevel(heading: Heading, level: Int): Boolean {
+        edits.add(headingLevelEdit(heading.node, level) ?? return false);
+        true
       }
 
 As `CodeBlock.withInfo`.
 
-      public setInfo(block: CodeBlock, info: String): Void throws Bubble {
-        edits.add(infoEdit(block.node, info));
+      public setInfo(block: CodeBlock, info: String): Boolean {
+        edits.add(infoEdit(block.node, info) ?? return false);
+        true
       }
 
 As `withDestination` on a `Link`, an `Image`, or a
 `LinkReferenceDefinition`.
 
-      public setDestination(view: MarkdownNode, target: LinkTarget): Void throws Bubble {
+      public setDestination(view: MarkdownNode, target: LinkTarget): Boolean {
         when (view) {
-          is Link -> edits.add(linkDestinationEdit(view.node, target));
-          is Image -> edits.add(linkDestinationEdit(view.node, target));
-          is LinkReferenceDefinition -> edits.add(destinationEdit(view.node, target));
-          else -> bubble();
+          is Link -> edits.add(linkDestinationEdit(view.node, target) ?? return false);
+          is Image -> edits.add(linkDestinationEdit(view.node, target) ?? return false);
+          is LinkReferenceDefinition -> edits.add(destinationEdit(view.node, target) ?? return false);
+          else -> panic();
         }
+        true
       }
 
 As `TaskListItem.withChecked`; nothing if it already is.
@@ -289,56 +300,57 @@ As `TaskListItem.withChecked`; nothing if it already is.
 
 As `withLabel` on a `FootnoteDefinition` or a `FootnoteReference`.
 
-      public setLabel(view: MarkdownNode, label: String): Void throws Bubble {
+      public setLabel(view: MarkdownNode, label: String): Boolean {
         when (view) {
-          is FootnoteDefinition -> edits.add(footnoteDefinitionLabelEdit(view.node, label));
-          is FootnoteReference -> edits.add(footnoteReferenceLabelEdit(view.node, label));
-          else -> bubble();
+          is FootnoteDefinition -> edits.add(footnoteDefinitionLabelEdit(view.node, label) ?? return false);
+          is FootnoteReference -> edits.add(footnoteReferenceLabelEdit(view.node, label) ?? return false);
+          else -> panic();
         }
+        true
       }
 
 `content`'s blocks before or after `block`, a block in the document,
 a block quote, a list item, or a footnote definition (not a blank
-line, a list item, or an inline: those bubble). Edits next to one
+line, a list item, or an inline: those panic). Edits next to one
 block go in the order they're made, before ones first.
 
-      public insertBefore(block: MarkdownNode, content: MarkdownBuilder): Void throws Bubble {
+      public insertBefore(block: MarkdownNode, content: MarkdownBuilder): Void {
         blockEdits.add(blockEditOf(insertBeforeEdit, block, content.copy()));
       }
 
-      public insertAfter(block: MarkdownNode, content: MarkdownBuilder): Void throws Bubble {
+      public insertAfter(block: MarkdownNode, content: MarkdownBuilder): Void {
         blockEdits.add(blockEditOf(insertAfterEdit, block, content.copy()));
       }
 
 `content`'s blocks in place of `block`.
 
-      public replace(block: MarkdownNode, content: MarkdownBuilder): Void throws Bubble {
+      public replace(block: MarkdownNode, content: MarkdownBuilder): Void {
         blockEdits.add(blockEditOf(replaceEdit, block, content.copy()));
       }
 
 `block` gone, with the blank lines around it, but for one where its
 neighbors would otherwise touch.
 
-      public remove(block: MarkdownNode): Void throws Bubble {
+      public remove(block: MarkdownNode): Void {
         blockEdits.add(blockEditOf(removeEdit, block, null));
       }
 
 The new document, with every edit made. The editor's document is
-unchanged. Bubbles if two edits overlap, such as `setText` and
-`setLevel` on one heading, or `remove` and any other edit of one
-block, or the same edit twice, or if a view came from another
-document; and for block edits that can't sit as asked (see
-"Inserting, removing, and replacing blocks").
+unchanged. Null if two edits overlap, such as
+`setText` and `setLevel` on one heading, or `remove` and any other
+edit of one block, or the same edit twice, and for block edits that
+can't sit as asked (see "Inserting, removing, and replacing blocks").
+Panics if a view came from another document.
 
-      public toDocument(): MarkdownDocument throws Bubble {
-        let splices = blockSplices(root, blockEdits.toList());
-        new MarkdownDocument(editAll(root, edits.toList(), splices))
+      public toDocument(): MarkdownDocument? {
+        let splices = blockSplices(root, blockEdits.toList()) ?? return null;
+        new MarkdownDocument(editAll(root, edits.toList(), splices) ?? return null)
       }
     }
 
-    let blockEditOf(kind: Int, view: MarkdownNode, content: MarkdownBuilder?): BlockEdit throws Bubble {
+    let blockEditOf(kind: Int, view: MarkdownNode, content: MarkdownBuilder?): BlockEdit {
       let node = view.node;
-      if (!isEditableBlock(node)) { bubble(); }
+      if (!isEditableBlock(node)) { panic(); }
       new BlockEdit(kind, node, content)
     }
 
@@ -366,14 +378,14 @@ document; and for block edits that can't sit as asked (see
       assert(doc.depth == 0 && doc.parent == null) { "the document" };
       for (var i = 0; i < all.length; i += 1) {
         let view = all[i];
-        let parent = view.parent as MarkdownNode orelse panic();
+        let parent = view.parent as MarkdownNode;
         assert(parent.depth == view.depth - 1) { view.asWritten };
         let span = view.span;
         assert(parent.span.start <= span.start && span.end <= parent.span.end) { view.asWritten };
         if (i > 0) { assert(all[i - 1].span.start <= span.start) { "in order" }; }
       }
-      let link = all[10] as Link orelse panic();
-      assert(link.text == "l" && (link.parent as Paragraph orelse panic()).text == "x l") { link.text };
+      let link = all[10] as Link;
+      assert(link.text == "l" && (link.parent as Paragraph).text == "x l") { link.text };
       assert(kindsOf(link.descendants) == "6Text") { kindsOf(link.descendants) };
       assert(doc.headings[0].descendants.length == 3) { "a heading's inlines" };
       assert(parseMarkdown("").descendants.isEmpty) { "an empty document" };
@@ -386,40 +398,38 @@ document; and for block edits that can't sit as asked (see
       assert(names == expected) { names };
     }
 
-    test("MarkdownEditor makes many edits at once, changing only their bytes") {
+    test("MarkdownEditor makes many edits at once, changing only their bytes") { test =>
       let text = "# One\n\n- [ ] task [a](/a)\n\n| x |\n|---|\n| y |\n\nTwo\n===\n\n```js\nz\n```\n\n[r]: /r\nHi[^n].\n\n[^n]: Note.\n";
       let doc = MarkdownParser.gfm.parse(text);
       let editor = doc.editor();
       let headings = doc.headings;
       for (var i = 0; i < headings.length; i += 1) {
-        editor.setLevel(headings[i], headings[i].level + 1) orelse panic();
+        assert(editor.setLevel(headings[i], headings[i].level + 1));
       }
-      editor.setDestination(doc.links[0], new LinkTarget("/b")) orelse panic();
-      editor.setDestination(doc.linkReferenceDefinitions[0], new LinkTarget("/s")) orelse panic();
+      assert(editor.setDestination(doc.links[0], new LinkTarget("/b")));
+      assert(editor.setDestination(doc.linkReferenceDefinitions[0], new LinkTarget("/s")));
       editor.setChecked(doc.taskListItems[0], false);
       editor.setChecked(doc.taskListItems[0], true);
-      editor.setText(doc.tables[0].rows[0].cells[0], "w|v") orelse panic();
-      editor.setInfo(doc.codeBlocks[0], "ts") orelse panic();
-      editor.setLabel(doc.footnoteDefinitions[0], "m") orelse panic();
-      editor.setLabel(doc.footnoteReferences[0], "m") orelse panic();
+      assert(editor.setText(doc.tables[0].rows[0].cells[0], "w|v"));
+      assert(editor.setInfo(doc.codeBlocks[0], "ts"));
+      assert(editor.setLabel(doc.footnoteDefinitions[0], "m"));
+      assert(editor.setLabel(doc.footnoteReferences[0], "m"));
       assert(editor.length == 9) { editor.length.toString() };
-      let edited = editor.toDocument() orelse panic();
+      let edited = editor.toDocument() ?? panic();
       let expected = "## One\n\n- [x] task [a](/b)\n\n| x |\n|---|\n| w\\|v |\n\nTwo\n---\n\n```ts\nz\n```\n\n[r]: /s\nHi[^m].\n\n[^m]: Note.\n";
       assert(edited.asWritten == expected) { edited.asWritten };
       assert(doc.asWritten == text) { "the old document is unchanged" };
       assert(edited.footnoteReferences[0].definition?.label == "m") { "references follow" };
-      let again = do { editor.setText(headings[0], "x"); editor.toDocument(); "accepted" } orelse "bubbled";
-      assert(again == "bubbled") { "setText and setLevel on one heading overlap" };
-      let wrong = do { editor.setText(doc.links[0], "x"); "accepted" } orelse "bubbled";
-      assert(wrong == "bubbled") { "a link has no setText" };
+      assert(editor.setText(headings[0], "x"));
+      assert(editor.toDocument() == null) { "setText and setLevel on one heading overlap" };
+      test.assertPanics("a link has no setText") { editor.setText(doc.links[0], "x"); }
       let other = parseMarkdown("# One\n");
-      let foreign = do { other.editor().setLevel(headings[1], 1); "accepted" } orelse "bubbled";
+      let foreign = if (other.editor().setLevel(headings[1], 1)) { "accepted" } else { "refused" };
       assert(foreign == "accepted") { "setLevel alone can't tell" };
       let mixed = other.editor();
-      mixed.setLevel(headings[1], 1) orelse panic();
-      let caught = do { mixed.toDocument(); "accepted" } orelse "bubbled";
-      assert(caught == "bubbled") { "toDocument checks views come from its document" };
-      assert((doc.editor().toDocument() orelse panic()).asWritten == text) { "no edits" };
+      assert(mixed.setLevel(headings[1], 1));
+      test.assertPanics("toDocument checks views come from its document") { mixed.toDocument(); }
+      assert((doc.editor().toDocument() ?? panic()).asWritten == text) { "no edits" };
     }
 
     test("the README's example: walk once, edit many, build once") {
@@ -429,14 +439,14 @@ document; and for block edits that can't sit as asked (see
       for (var i = 0; i < all.length; i += 1) {
         let view = all[i];
         when (view) {
-          is Heading -> editor.setLevel(view, view.level + 1) orelse panic();
+          is Heading -> assert(editor.setLevel(view, view.level + 1));
           is Link -> if (view.style == "inline") {
-            editor.setDestination(view, new LinkTarget("https://x.test/${view.destination?.url ?? ""}")) orelse panic();
+            assert(editor.setDestination(view, new LinkTarget("https://x.test/${view.destination?.url ?? ""}")));
           };
-          is LinkReferenceDefinition -> editor.setDestination(view, new LinkTarget("https://x.test${view.destination.url}")) orelse panic();
+          is LinkReferenceDefinition -> assert(editor.setDestination(view, new LinkTarget("https://x.test${view.destination.url}")));
           else -> do {};
         }
       }
-      let written = (editor.toDocument() orelse panic()).asWritten;
+      let written = (editor.toDocument() ?? panic()).asWritten;
       assert(written == "## Guide\n\nRead [this](https://x.test/start.md) and [that][t].\n\n[t]: https://x.test/api\n") { written };
     }

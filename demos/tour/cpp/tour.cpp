@@ -37,7 +37,6 @@ using kelpto_md::Paragraph;
 using kelpto_md::TableCell;
 using kelpto_md::parseMarkdown;
 using temper::core::Str;
-using temper::core::TemperBubble;
 
 void section(std::string const &title) { std::cout << "\n## " << title << "\n"; }
 
@@ -169,12 +168,6 @@ Read [the docs][docs].
   edited = edited->get_linkReferenceDefinitions()->at(0)->withDestination(LinkTarget::make("https://example.com/new"));
   changes(text, edited->get_asWritten());
   std::cout << "at level 2: " << shown(edited->get_headings()->at(0)->withLevel(2)->get_headings()->at(0)->get_asWritten()) << "\n";
-  try {
-    edited->get_headings()->at(0)->withLevel(7);
-    std::cout << "level 7: done\n";
-  } catch (TemperBubble const &) {
-    std::cout << "level 7: throws\n";
-  }
 
   section("3. Render, safe by default");
 
@@ -208,11 +201,8 @@ Read [the docs][docs].
   renamed = renamed->get_footnoteReferences()->at(0)->withLabel("bytes");
   std::cout << "reference renamed: reference finds " << labelOf(renamed->get_footnoteReferences()->at(0)->get_definition()) << "\n";
   std::cout << shown(renamed->get_asWritten()) << "\n";
-  try {
-    notes->get_footnoteDefinitions()->at(0)->withLabel("two words");
-    std::cout << "label 'two words': done\n";
-  } catch (TemperBubble const &) {
-    std::cout << "label 'two words': throws\n";
+  if (!notes->get_footnoteDefinitions()->at(0)->withLabel("two words")) {
+    std::cout << "label 'two words': refused\n";
   }
 
   section("6. Walk and transform");

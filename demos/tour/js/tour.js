@@ -90,12 +90,6 @@ edited = edited.taskListItems[2].withChecked(true);
 edited = edited.linkReferenceDefinitions[0].withDestination(new LinkTarget("https://example.com/new"));
 changes(text, edited.asWritten);
 console.log(`at level 2: ${shown(edited.headings[0].withLevel(2).headings[0].asWritten)}`);
-try {
-  edited.headings[0].withLevel(7);
-  console.log("level 7: done");
-} catch {
-  console.log("level 7: throws");
-}
 
 section("3. Render, safe by default");
 
@@ -129,11 +123,8 @@ console.log(`definition renamed: reference finds ${renamed.footnoteReferences[0]
 renamed = renamed.footnoteReferences[0].withLabel("bytes");
 console.log(`reference renamed: reference finds ${renamed.footnoteReferences[0].definition?.label ?? "nothing"}`);
 console.log(shown(renamed.asWritten));
-try {
-  notes.footnoteDefinitions[0].withLabel("two words");
-  console.log("label 'two words': done");
-} catch {
-  console.log("label 'two words': throws");
+if (notes.footnoteDefinitions[0].withLabel("two words") === null) {
+  console.log("label 'two words': refused");
 }
 
 section("6. Walk and transform");

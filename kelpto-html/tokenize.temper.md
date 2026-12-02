@@ -374,7 +374,7 @@ Called only when no node but the root is open.
         if (!hasSink) { return; }
         let count = builder.checkpoint();
         while (delivered < count) {
-          let green = builder.childAt(delivered) as GreenNode orelse panic();
+          let green = builder.childAt(delivered) as GreenNode;
           sinkState = sink.take(green, deliveredWidth, delivered);
           deliveredWidth += green.width;
           delivered += 1;
@@ -1837,7 +1837,7 @@ as the standard's table says.
         let mapped = windows1252[c - 0x80];
         if (mapped != 0) { c = mapped; }
       }
-      String.fromCodePoint(c) orelse panic()
+      String.fromCodePoint(c)
     }
 
     let windows1252: List<Int> = [

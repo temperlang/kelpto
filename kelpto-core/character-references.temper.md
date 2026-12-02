@@ -81,7 +81,7 @@ kelpto-html will do that itself.)
       } else {
         value
       };
-      String.fromCodePoint(c) orelse panic()
+      String.fromCodePoint(c)
     }
 
 ## Finding and decoding

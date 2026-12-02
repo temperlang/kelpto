@@ -27,7 +27,6 @@ definition: docs -> https://example.com/old
 + [docs]: https://example.com/new
 4 of 17 lines changed, the rest byte for byte
 at level 2: ## Release notes, 0.1\n
-level 7: throws
 
 ## 3. Render, safe by default
 safe:
@@ -79,7 +78,7 @@ html:
 definition renamed: reference finds nothing
 reference renamed: reference finds bytes
 Lossless[^bytes], always.\n\n[^bytes]: Every byte.\n
-label 'two words': throws
+label 'two words': refused
 
 ## 6. Walk and transform
 depth 1, heading 1: Guide

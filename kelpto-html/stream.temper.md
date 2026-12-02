@@ -293,7 +293,7 @@ held is taken first.
           // and a dangling `else` can't attach to the wrong `if`.
           return;
         }
-        let token = last as GreenNode orelse panic();
+        let token = last as GreenNode;
         if (state == 0 && !unfinished(token)) {
           forward(token, heldOffset, heldIndex);
         } else {
@@ -329,7 +329,7 @@ held is taken first.
           }
           return segmentOrigins[segment];
         }
-        let red = origin as RedNode orelse panic();
+        let red = origin as RedNode;
         if (matching) {
           let kids = red.green.children;
           if (index < kids.length) {
@@ -403,14 +403,14 @@ what follows might make a tag.
       stream.end();
       let html = stream.html;
       assert(html == "<p><b class=\"x\">a1 &lt; 2\n</b></p><p><b class=\"x\">c</b></p>") { html };
-      let p = stream.children[0] as Element orelse panic();
-      let b = p.children[0] as Element orelse panic();
-      let tag = b.startTag as StartTag orelse panic();
-      let tokens = tag.node.parent as RedNode orelse panic();
+      let p = stream.children[0] as Element;
+      let b = p.children[0] as Element;
+      let tag = b.startTag as StartTag;
+      let tokens = tag.node.parent as RedNode;
       assert(tag.asWritten == "<b class=x>" && tokens.hasKind(htmlTokensKind) && tag.span.toString() == "3+11") {
         "the piece's token"
       };
-      let remade = (stream.children[1] as Element orelse panic()).children[0] as Element orelse panic();
+      let remade = (stream.children[1] as Element).children[0] as Element;
       assert(remade.startTag?.asWritten == "<b class=x>") { "remade, sharing its start tag" };
     }
 

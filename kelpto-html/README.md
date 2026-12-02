@@ -8,7 +8,7 @@ let tokens = tokenizeHtml("<A HREF='/old?a=1&amp;b=2' class=x>Go</a>");
 let a = tokens.startTags[0];
 a.name;                          // "a" (lowercased, as HTML compares)
 a.attributes[0].value;           // "/old?a=1&b=2" (references decoded)
-let href = a.attribute("href") as Attribute orelse panic();
+let href = a.attribute("href") as Attribute;
 href.withValue("/new").asWritten; // "<A HREF=\"/new\" class=x>Go</a>"
 
 let result = HtmlTokenizer.html.tokenize("<p id=a id=b>");

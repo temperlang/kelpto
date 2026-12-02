@@ -49,17 +49,17 @@ change more than its marker). URLs here are plain strings: a relative
 one has no scheme and doesn't start with `#` or `//`, and resolving
 it only joins, without removing dot segments.
 
-    let absolutized(doc: MarkdownDocument, base: String): MarkdownDocument throws Bubble {
+    let absolutized(doc: MarkdownDocument, base: String): MarkdownDocument? {
       let editor = doc.editor();
       let all = doc.descendants;
       for (var i = 0; i < all.length; i += 1) {
         let view = all[i];
         if (isEdited(view)) {
           when (view) {
-            is Heading -> editor.setLevel(view, view.level + 1);
-            is Link -> editor.setDestination(view, new LinkTarget(resolve(base, view.destination?.url ?? "")));
-            is Image -> editor.setDestination(view, new LinkTarget(resolve(base, view.destination?.url ?? "")));
-            is LinkReferenceDefinition -> editor.setDestination(view, new LinkTarget(resolve(base, view.destination.url)));
+            is Heading -> editor.setLevel(view, view.level + 1) || return null;
+            is Link -> editor.setDestination(view, new LinkTarget(resolve(base, view.destination?.url ?? ""))) || return null;
+            is Image -> editor.setDestination(view, new LinkTarget(resolve(base, view.destination?.url ?? ""))) || return null;
+            is LinkReferenceDefinition -> editor.setDestination(view, new LinkTarget(resolve(base, view.destination.url))) || return null;
             else -> do {};
           }
         }
@@ -174,24 +174,24 @@ What's wrong with view `a` becoming `b`, or the empty string.
       let edited = isEdited(a);
       when (a) {
         is Heading -> do {
-          let h = b as Heading orelse panic();
+          let h = b as Heading;
           let level = if (edited) { a.level + 1 } else { a.level };
           if (h.level != level || h.text != a.text) { return "heading"; }
         };
         is Link -> do {
-          let l = b as Link orelse panic();
+          let l = b as Link;
           if (l.text != a.text || l.title != a.title || l.destination?.url != expected(a.destination?.url, base)) {
             return "link";
           }
         };
         is Image -> do {
-          let l = b as Image orelse panic();
+          let l = b as Image;
           if (l.alt != a.alt || l.title != a.title || l.destination?.url != expected(a.destination?.url, base)) {
             return "image";
           }
         };
         is LinkReferenceDefinition -> do {
-          let d = b as LinkReferenceDefinition orelse panic();
+          let d = b as LinkReferenceDefinition;
           if (d.label != a.label || d.title != a.title || d.destination.url != expected(a.destination.url, base)) {
             return "definition";
           }
@@ -206,7 +206,7 @@ or its definition's.
 
     let expected(url: String?, base: String): String? {
       if (url == null) { return null; }
-      let written = url ?? "";
+      let written = url;
       if (isRelative(written)) { resolve(base, written) } else { written }
     }
 
@@ -216,7 +216,7 @@ heading, link, or image whose text holds an edited link or image.
     let isInEdited(view: MarkdownNode): Boolean {
       var up = view.parent;
       while (up != null) {
-        let holder = up as MarkdownNode orelse panic();
+        let holder = up as MarkdownNode;
         if (isEdited(holder)) { return true; }
         up = holder.parent;
       }
@@ -269,7 +269,7 @@ A function, not a module-level `let`, which Rust tests can't see
     test("transforming a small document changes only what it should") {
       let doc = MarkdownParser.gfm.parse(sample());
       let base = "https://example.com/docs/";
-      let edited = absolutized(doc, base) orelse panic();
+      let edited = absolutized(doc, base) ?? panic();
       let expected = [
         "Intro\n",
         "-----\n",
@@ -327,12 +327,12 @@ Gives what's wrong, or the empty string.
       let editor = doc.editor();
       let headings = doc.headings;
       for (var i = 0; i < headings.length; i += 1) {
-        editor.setLevel(headings[i], headings[i].level) orelse panic();
+        editor.setLevel(headings[i], headings[i].level) || panic();
       }
-      if ((editor.toDocument() orelse panic()).asWritten != sample.text) { return "no-op edit"; }
+      if ((editor.toDocument() ?? panic()).asWritten != sample.text) { return "no-op edit"; }
       if (scrape(doc).toc.isEmpty) { return "no headings"; }
       let base = "https://example.com/docs/";
-      let edited = absolutized(doc, base) orelse panic();
+      let edited = absolutized(doc, base) ?? panic();
       if (edited.asWritten == sample.text) { return "nothing changed"; }
       checkAbsolutized(doc, edited, base, sample.gfm)
     }

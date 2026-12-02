@@ -14,7 +14,7 @@ nil in Lua).
 ```temper inert
 let doc = parseHtml("<p>One<p>Two<table><td>x</table>");
 doc.body?.children.length;          // 2: the two p elements
-let p = doc.body?.children[0] as Element orelse panic();
+let p = doc.body?.children[0] as Element;
 p.startTag?.asWritten;               // "<p>", the token it came from
 doc.tokens.asWritten;                // the input, exactly
 ```
@@ -273,7 +273,7 @@ An attribute's name (`isName`) or value, as `Attribute` reads it.
       let kids = attribute.children;
       for (var i = 0; i < kids.length; i += 1) {
         if (kids[i].kind.id == kind.id) {
-          let text = (kids[i] as GreenToken orelse panic()).text;
+          let text = (kids[i] as GreenToken).text;
           return if (isName) { htmlName(text) } else { decodeAttributeValue(unquote(text)) };
         }
       }
@@ -483,7 +483,7 @@ whether `green` was one of those.
         if (id == htmlTextKind.id) {
           if (kids.length != 1 || kids[0].kind.id != charsKind.id) { return false; }
           t.kind = charToken;
-          t.text = normalizeText((kids[0] as GreenToken orelse panic()).text, false);
+          t.text = normalizeText((kids[0] as GreenToken).text, false);
           return true;
         }
         if (id != startTagKind.id && id != endTagKind.id) { return false; }
@@ -495,14 +495,14 @@ whether `green` was one of those.
           let kid = kids[i];
           let kidId = kid.kind.id;
           if (kidId == tagNameKind.id && !named) {
-            name = htmlName((kid as GreenToken orelse panic()).text);
+            name = htmlName((kid as GreenToken).text);
             named = true;
           } else if (kidId == selfClosingKind.id && id == startTagKind.id) {
             // One condition: C# drops braces around a lone inner `if`,
             // so a following `else` would go with it.
             t.selfClosing = true;
           } else if (kidId == attributeKind.id && id == startTagKind.id) {
-            let attribute = kid as GreenNode orelse panic();
+            let attribute = kid as GreenNode;
             triples.add("");
             triples.add(greenAttributePart(attribute, attributeNameKind, true));
             triples.add(greenAttributePart(attribute, attributeValueKind, false));
@@ -1359,7 +1359,7 @@ In a fragment, the context element stands in for the root.
           insertOther(t, 0);
           return false;
         } else if (t.kind == doctypeToken) {
-          let doctype = t.doctype as Doctype orelse panic();
+          let doctype = t.doctype as Doctype;
           let id = tree.add(doctypeNode, t.name, htmlNs, "", t.index, t.offset, [
             doctype.publicId ?? "", doctype.systemId ?? "",
           ]);
@@ -2749,7 +2749,7 @@ have the original alone.
       let index = tree.tokenIndexes[id];
       if (index < 0) { return null; }
       if (tree.joined) { return tree.origins[index]; }
-      let green = tokens.node.green.children[index] as GreenNode orelse panic();
+      let green = tokens.node.green.children[index] as GreenNode;
       new RedNode(green, tokens.node, tree.tokenOffsets[id], index)
     }
 
@@ -3160,9 +3160,9 @@ as the standard's serialization escapes them.
         html
       };
       assert(doc.quirksMode == "no-quirks") { doc.quirksMode };
-      let body = doc.body as Element orelse panic();
-      let p = body.children[1] as Element orelse panic();
-      assert((p.startTag as StartTag orelse panic()).asWritten == "<p>") { "start tag" };
+      let body = doc.body as Element;
+      let p = body.children[1] as Element;
+      assert((p.startTag as StartTag).asWritten == "<p>") { "start tag" };
       assert(doc.head?.startTag == null) { "implied head" };
     }
 
@@ -3183,8 +3183,8 @@ as the standard's serialization escapes them.
       let cells = parseHtmlFragment("<td>1<td>2", new FragmentContext("tr"));
       assert(cells.html == "<td>1</td><td>2</td>") { cells.html };
       assert(cells.asWritten == "<td>1<td>2") { "lossless" };
-      let td = cells.children[0] as Element orelse panic();
-      assert((td.startTag as StartTag orelse panic()).asWritten == "<td>") { "start tag" };
+      let td = cells.children[0] as Element;
+      assert((td.startTag as StartTag).asWritten == "<td>") { "start tag" };
       let ignored = parseHtmlFragment("<td>1<td>2", new FragmentContext("div")).html;
       assert(ignored == "12") { ignored };
       let raw = parseHtmlFragment("a<b>&amp;</textarea>", new FragmentContext("textarea")).html;
@@ -3197,13 +3197,13 @@ as the standard's serialization escapes them.
 
     test("fragment contexts from elements") {
       let doc = parseHtml("<form><div id=a></div></form><table><tr><td>x</table>");
-      let body = doc.body as Element orelse panic();
-      let div = (body.child("form") as Element orelse panic()).child("div") as Element orelse panic();
+      let body = doc.body as Element;
+      let div = (body.child("form") as Element).child("div") as Element;
       let context = div.fragmentContext;
       assert(context.name == "div" && context.insideForm && context.quirksMode == "quirks") { "div context" };
       let nested = parseHtmlFragment("<form><input>", context).html;
       assert(nested == "<input>") { nested };
-      let tr = (body.child("table") as Element orelse panic()).child("tbody")?.child("tr") as Element orelse panic();
+      let tr = (body.child("table") as Element).child("tbody")?.child("tr") as Element;
       let row = parseHtmlFragment("<td>y", tr.fragmentContext).html;
       assert(row == "<td>y</td>") { row };
     }
@@ -3213,20 +3213,20 @@ select"): the copies are built nodes with the origin of what they copy
 and `clonedFrom` pointing at it, while the tokens stay as written.
 
     let selectedContentOf(text: String): Element {
-      let select = (parseHtml(text).body as Element orelse panic()).child("select") as Element orelse panic();
-      (select.child("button") as Element orelse panic()).child("selectedcontent") as Element orelse panic()
+      let select = (parseHtml(text).body as Element).child("select") as Element;
+      (select.child("button") as Element).child("selectedcontent") as Element
     }
 
     test("selectedcontent copies the selected option") {
       let text = "<select><button><selectedcontent>old</selectedcontent></button><option>A<option selected>B<b class=c>b</b><!--n--></select>";
       let doc = parseHtml(text);
       assert(doc.asWritten == text) { "lossless" };
-      let select = (doc.body as Element orelse panic()).child("select") as Element orelse panic();
-      let content = (select.child("button") as Element orelse panic()).child("selectedcontent") as Element orelse panic();
+      let select = (doc.body as Element).child("select") as Element;
+      let content = (select.child("button") as Element).child("selectedcontent") as Element;
       assert(content.html == "<selectedcontent>B<b class=\"c\">b</b><!--n--></selectedcontent>") { content.html };
       assert(content.clonedFrom == null) { "parsed, not copied" };
       let options = select.children;
-      let chosen = options[options.length - 1] as Element orelse panic();
+      let chosen = options[options.length - 1] as Element;
       let copies = content.children;
       let originals = chosen.children;
       assert(copies.length == 3 && originals.length == 3) { "three copied" };
@@ -3234,12 +3234,12 @@ and `clonedFrom` pointing at it, while the tokens stay as written.
         let copy = copies[i];
         let original = originals[i];
         assert(original.clonedFrom == null) { "an original" };
-        let from = copy.clonedFrom as BuiltNode orelse panic();
+        let from = copy.clonedFrom as BuiltNode;
         assert(from.html == original.html && from.origin?.span?.toString() == original.origin?.span?.toString()) { "clonedFrom ${i.toString()}" };
         assert(copy.origin?.span?.toString() == original.origin?.span?.toString()) { "origin ${i.toString()}" };
       }
-      let b = copies[1] as Element orelse panic();
-      assert((b.startTag as StartTag orelse panic()).asWritten == "<b class=c>") { "start tag shared" };
+      let b = copies[1] as Element;
+      assert((b.startTag as StartTag).asWritten == "<b class=c>") { "start tag shared" };
       let inner = b.children[0];
       assert(inner.clonedFrom?.html == "b") { "copies inside copies point back too" };
     }

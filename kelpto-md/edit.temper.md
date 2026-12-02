@@ -24,7 +24,7 @@ every other byte as written.
 - **What could still join:** lists with the same marker, and an
   indented block after a list, a footnote definition, or indented
   code, which would read as part of it. The builder picks a list's
-  marker to differ from its neighbors'; otherwise such an edit bubbles,
+  marker to differ from its neighbors'; otherwise such an edit is refused,
   as does adding after an unclosed fence or HTML block, which would
   swallow what follows, and removing the only definition of a label a
   link or footnote reference uses.
@@ -41,7 +41,7 @@ kinds that hold them, to find the same container in a parse.
 
     class Prefixes(public open: String, public cont: String, public kinds: List<Int>) {}
 
-    let prefixesOf(container: RedNode): Prefixes throws Bubble {
+    let prefixesOf(container: RedNode): Prefixes? {
       let opens = new ListBuilder<String>();
       let conts = new ListBuilder<String>();
       let kinds = new ListBuilder<Int>();
@@ -53,8 +53,8 @@ kinds that hold them, to find the same container in a parse.
           conts.add("> ");
           kinds.add(id);
         } else if (id == listItemKind.id) {
-          let width = itemContentWidth(node);
-          opens.add(markerOfWidth(width));
+          let width = itemContentWidth(node) ?? return null;
+          opens.add(markerOfWidth(width) ?? return null);
           conts.add(spacesOf(width));
           kinds.add(id);
         } else if (id == footnoteDefinitionKind.id) {
@@ -62,9 +62,9 @@ kinds that hold them, to find the same container in a parse.
           conts.add("    ");
           kinds.add(id);
         } else if (id != listKind.id) {
-          bubble();
+          panic();
         }
-        node = node.parent as RedNode orelse panic();
+        node = node.parent as RedNode;
       }
       let open = new StringBuilder();
       let cont = new StringBuilder();
@@ -79,23 +79,23 @@ kinds that hold them, to find the same container in a parse.
 
 The column of a list item's content after its own start: its
 indentation, marker, and the spaces after (one if none, or if its
-first line is blank). Bubbles for tabs, whose width depends on where
+first line is blank). Refused for tabs, whose width depends on where
 the line starts.
 
-    let itemContentWidth(item: RedNode): Int throws Bubble {
+    let itemContentWidth(item: RedNode): Int? {
       let kids = item.green.children;
       var width = 0;
       var i = 0;
       if (i < kids.length && kids[i].kind.id == indentKind.id) {
-        if (hasTab(kids[i])) { bubble(); }
+        if (hasTab(kids[i])) { return null; }
         width += kids[i].width;
         i += 1;
       }
-      if (i >= kids.length || kids[i].kind.id != listMarkerKind.id) { bubble(); }
+      if (i >= kids.length || kids[i].kind.id != listMarkerKind.id) { panic(); }
       width += kids[i].width;
       i += 1;
       if (i < kids.length && kids[i].kind.id == whitespaceKind.id) {
-        if (hasTab(kids[i])) { bubble(); }
+        if (hasTab(kids[i])) { return null; }
         width += kids[i].width;
       } else {
         width += 1;
@@ -113,10 +113,10 @@ the line starts.
 A list marker opening content at `width`: a bullet and spaces, or for
 wider items, a number padded with zeros, `.`, and four spaces.
 
-    let markerOfWidth(width: Int): String throws Bubble {
+    let markerOfWidth(width: Int): String? {
       if (width <= 5) { return "-${spacesOf(width - 1)}"; }
       let digits = width - 5;
-      if (digits > 9) { bubble(); }
+      if (digits > 9) { return null; }
       let out = new StringBuilder();
       for (var i = 1; i < digits; i += 1) { out.append("0"); }
       out.append("1.    ");
@@ -141,8 +141,8 @@ for the line after is kept, for a block whose line had none.
 
     let parsedInContainer(
       container: RedNode, body: String, atStart: Boolean, endPrefix: Boolean,
-    ): List<GreenElement> throws Bubble {
-      let prefixes = prefixesOf(container);
+    ): List<GreenElement>? {
+      let prefixes = prefixesOf(container) ?? return null;
       let text = "${prefixes.open}#\n${prefixed(body, prefixes.cont, prefixes.cont)}${prefixes.cont}#\n";
       let extensions = inlineExtensionsOf(container);
       var node = redRoot(parseWith(text, opaqueRawHtml, extensions));
@@ -164,7 +164,7 @@ for the line after is kept, for a block whose line had none.
           last = i;
         }
       }
-      if (first < 0 || first == last || kids[first].kind.id != headingKind.id) { bubble(); }
+      if (first < 0 || first == last || kids[first].kind.id != headingKind.id) { panic(); }
       var from = first + 1;
       var to = last;
       if (!endPrefix) {
@@ -176,24 +176,24 @@ for the line after is kept, for a block whose line had none.
       kids.slice(from, to)
     }
 
-    let firstNodeOf(node: RedNode, kindId: Int): RedNode throws Bubble {
+    let firstNodeOf(node: RedNode, kindId: Int): RedNode {
       let kids = node.childNodes;
       for (var i = 0; i < kids.length; i += 1) {
         if (kids[i].green.kind.id == kindId) { return kids[i]; }
       }
-      bubble()
+      panic()
     }
 
 A paragraph with new content, written as the builder writes it, in
 place of `node`: its leading spaces and whether it ends a line kept.
-Bubbles for empty content, since a paragraph can't be empty.
+Null for empty content, since a paragraph can't be empty.
 
-    let paragraphContentEdit(node: RedNode, content: Inlines): Replacement throws Bubble {
+    let paragraphContentEdit(node: RedNode, content: Inlines): Replacement? {
       let text = writeInlines(content.pieces, paragraphContext);
-      if (text.isEmpty) { bubble(); }
-      let parsed = parsedInContainer(node.parent as RedNode orelse panic(), "${text}\n", true, false);
-      if (parsed.length != 1 || parsed[0].kind.id != paragraphKind.id) { bubble(); }
-      let made = (parsed[0] as GreenNode orelse panic()).children;
+      if (text.isEmpty) { return null; }
+      let parsed = parsedInContainer(node.parent as RedNode, "${text}\n", true, false) ?? return null;
+      if (parsed.length != 1 || parsed[0].kind.id != paragraphKind.id) { panic(); }
+      let made = (parsed[0] as GreenNode).children;
       let kids = new ListBuilder<GreenElement>();
       let old = node.green.children;
       if (!old.isEmpty && old[0].kind.id == whitespaceKind.id) { kids.add(old[0]); }
@@ -219,7 +219,7 @@ container, other than a blank line.
 
     let isEditableBlock(node: RedNode): Boolean {
       if (node.parent == null || node.hasKind(blankLineKind)) { return false; }
-      let parent = node.parent as RedNode orelse panic();
+      let parent = node.parent as RedNode;
       let id = parent.green.kind.id;
       parent.parent == null || id == blockQuoteKind.id || id == listItemKind.id || id == footnoteDefinitionKind.id
     }
@@ -227,25 +227,25 @@ container, other than a blank line.
 The splices for all of `edits`, grouped by container, each worked out
 against the blocks that container will hold.
 
-    let blockSplices(root: RedNode, edits: List<BlockEdit>): List<Splice> throws Bubble {
+    let blockSplices(root: RedNode, edits: List<BlockEdit>): List<Splice>? {
       let splices = new ListBuilder<Splice>();
       let keys = new ListBuilder<String>();
       let groups = new MapBuilder<String, ListBuilder<BlockEdit>>();
       for (var i = 0; i < edits.length; i += 1) {
         let edit = edits[i];
-        let key = pathKey(edit.node.parent as RedNode orelse panic());
+        let key = pathKey(edit.node.parent as RedNode);
         if (!groups.has(key)) {
           keys.add(key);
           groups[key] = new ListBuilder<BlockEdit>();
         }
-        (groups[key] orelse panic()).add(edit);
+        groups[key].add(edit);
       }
       let removed = new ListBuilder<RedNode>();
       for (var k = 0; k < keys.length; k += 1) {
-        let group = (groups[keys[k]] orelse panic()).toList();
-        new ContainerEdits(root, group[0].node.parent as RedNode orelse panic(), group, splices, removed).make();
+        let group = groups[keys[k]].toList();
+        new ContainerEdits(root, group[0].node.parent as RedNode, group, splices, removed).make() || return null;
       }
-      checkDefinitionsKept(root, removed.toList());
+      checkDefinitionsKept(root, removed.toList()) || return null;
       splices.toList()
     }
 
@@ -255,7 +255,7 @@ against the blocks that container will hold.
       while (at.parent != null) {
         out.append(at.index.toString());
         out.append("/");
-        at = at.parent as RedNode orelse panic();
+        at = at.parent as RedNode;
       }
       out.toString()
     }
@@ -286,7 +286,7 @@ at the start or end, becomes one splice.
         this.kids = container.green.children;
       }
 
-      public make(): Void throws Bubble {
+      public make(): Boolean {
         for (var i = 0; i < kids.length; i += 1) {
           let kid = kids[i];
           if (kid is GreenNode && kid.kind.id != blankLineKind.id) { blocks.add(i); }
@@ -307,11 +307,11 @@ at the start or end, becomes one splice.
           let p = positionOf(edit.node);
           let content = edit.content;
           if (edit.kind == insertBeforeEdit) {
-            befores[p].add(content as MarkdownBuilder orelse panic());
+            befores[p].add(content as MarkdownBuilder);
           } else if (edit.kind == insertAfterEdit) {
-            afters[p].add(content as MarkdownBuilder orelse panic());
+            afters[p].add(content as MarkdownBuilder);
           } else {
-            if (removed[p]) { bubble(); }
+            if (removed[p]) { return false; }
             removed.set(p, true);
             middles.set(p, content);
           }
@@ -329,33 +329,34 @@ at the start or end, becomes one splice.
             addAll(chunks, afters[p]);
             continue;
           }
-          if (!chunks.isEmpty || anyRemoved) { gap(lastKept, p, chunks.toList()); }
+          if (!chunks.isEmpty || anyRemoved) { gap(lastKept, p, chunks.toList()) || return false; }
           chunks = new ListBuilder<MarkdownBuilder>();
           anyRemoved = false;
           addAll(chunks, afters[p]);
           lastKept = p;
         }
-        if (!chunks.isEmpty || anyRemoved) { gap(lastKept, -1, chunks.toList()); }
+        if (!chunks.isEmpty || anyRemoved) { gap(lastKept, -1, chunks.toList()) || return false; }
+        true
       }
 
-      private positionOf(node: RedNode): Int throws Bubble {
+      private positionOf(node: RedNode): Int {
         for (var p = 0; p < blocks.length; p += 1) {
           if (blocks[p] == node.index) { return p; }
         }
-        bubble()
+        panic()
       }
 
       private childAt(index: Int): RedNode {
         var at = container.offset;
         for (var i = 0; i < index; i += 1) { at += kids[i].width; }
-        new RedNode(kids[index] as GreenNode orelse panic(), container, at, index)
+        new RedNode(kids[index] as GreenNode, container, at, index)
       }
 
 The splice for the blocks between kept blocks `a` and `b` (positions,
 or -1 at the start or end): `chunks` in order, set apart by blank
 lines, in place of everything between.
 
-      private gap(a: Int, b: Int, chunks: List<MarkdownBuilder>): Void throws Bubble {
+      private gap(a: Int, b: Int, chunks: List<MarkdownBuilder>): Boolean {
         let first = blocks[0];
         let last = blocks[blocks.length - 1];
         let before: RedNode? = if (a >= 0) { childAt(blocks[a]) } else { null };
@@ -367,33 +368,41 @@ lines, in place of everything between.
         }
         let starItem = before == null && container.hasKind(listItemKind) &&
           (container.childOfKind(listMarkerKind)?.asWritten ?? "") == "*";
-        let chunkText = combined.markdownBetween(listMarkerOf(before), listMarkerOf(after), starItem);
+        let chunkText = combined.markdownBetween(listMarkerOf(before), listMarkerOf(after), starItem) ?? return false;
         if (before == null && container.childOfKind(taskMarkerKind) != null) {
 
 A task list item's first block is its task's text, after its marker.
 
-          bubble();
+          return false;
         }
         if (chunkText.isEmpty && before == null && after == null && container.parent != null) {
 
 A block quote, list item, or footnote definition can't be left
 empty; remove it instead.
 
-          bubble();
+          return false;
         }
 
 What follows `before` in this container can't join it.
 
         if (before != null) {
-          if (opensToEnd(before) && (!chunkText.isEmpty || after != null)) { bubble(); }
+          if (opensToEnd(before) && (!chunkText.isEmpty || after != null)) {
+            return false;
+          }
           if (chunkText.isEmpty && after != null) {
-            let next = after as RedNode orelse panic();
-            if (absorbsIndented(before) && startsIndented(next)) { bubble(); }
+            let next = after as RedNode;
+            if (absorbsIndented(before) && startsIndented(next)) {
+              return false;
+            }
             let beforeMarker = listMarkerOf(before);
-            if (beforeMarker != 0 && beforeMarker == listMarkerOf(next)) { bubble(); }
+            if (beforeMarker != 0 && beforeMarker == listMarkerOf(next)) {
+              return false;
+            }
           }
         }
-        if (after != null && combined.endsWithList && startsIndented(after)) { bubble(); }
+        if (after != null && combined.endsWithList && startsIndented(after)) {
+          return false;
+        }
 
 The lines in place, and a blank line after `before`, unless it ends
 with one, which in a list or footnote definition goes inside it, as
@@ -405,7 +414,7 @@ parsing puts it.
           let needsBlank = (after != null || !chunkText.isEmpty || endBlank) && !endsWithBlankLine(before);
           if (!endsLine(before) && (needsBlank || !chunkText.isEmpty || endBlank)) { lineEndAt(before); }
           if (needsBlank) {
-            if (holdsBlankAfter(before)) { blankInside(before, 1); } else { body.append("\n"); }
+            if (holdsBlankAfter(before)) { blankInside(before, 1) || return false; } else { body.append("\n"); }
           }
         }
         body.append(chunkText);
@@ -426,7 +435,7 @@ written again in place.
         );
         if (blanksMove) {
           if (chunkText.isEmpty) {
-            blankInside(before as RedNode orelse panic(), trailingBlanks);
+            blankInside(before as RedNode, trailingBlanks) || return false;
           } else {
             for (var i = 0; i < trailingBlanks; i += 1) { body.append("\n"); }
           }
@@ -449,9 +458,10 @@ there's nothing new, or past the last block).
           }
         }
         let elements: List<GreenElement> = if (bodyText.isEmpty) { [] } else {
-          parsedInContainer(container, bodyText, before == null, endPrefix)
+          parsedInContainer(container, bodyText, before == null, endPrefix) ?? return false
         };
         splices.add(new Splice(container, from, to, elements));
+        true
       }
 
 Whether blocks ending this container need a blank line after them,
@@ -467,7 +477,7 @@ when a line other than a blank one or a sibling list item follows.
         }
         var node = container;
         while (node.parent != null) {
-          let parent = node.parent as RedNode orelse panic();
+          let parent = node.parent as RedNode;
           let siblings = parent.green.children;
           for (var i = node.index + 1; i < siblings.length; i += 1) {
             let sibling = siblings[i];
@@ -512,7 +522,7 @@ which has none.
 definition that holds `node`'s last line, as parsing puts blank lines
 after one.
 
-      private blankInside(node: RedNode, count: Int): Void throws Bubble {
+      private blankInside(node: RedNode, count: Int): Boolean {
         var at = node;
         while (at.hasKind(listKind) || at.hasKind(listItemKind) || at.hasKind(footnoteDefinitionKind)) {
           let kids = at.childNodes;
@@ -527,7 +537,8 @@ after one.
         let end = at.green.children.length;
         let blanks = new StringBuilder();
         for (var i = 0; i < count; i += 1) { blanks.append("\n"); }
-        splices.add(new Splice(at, end, end, parsedInContainer(at, blanks.toString(), false, false)));
+        splices.add(new Splice(at, end, end, parsedInContainer(at, blanks.toString(), false, false) ?? return false));
+        true
       }
     }
 
@@ -540,7 +551,7 @@ numbers), or 0 for other blocks and none.
 
     let listMarkerOf(node: RedNode?): Int {
       if (node == null) { return 0; }
-      let list = node as RedNode orelse panic();
+      let list = node as RedNode;
       if (!list.hasKind(listKind)) { return 0; }
       let marker = new ListBlock(list).marker;
       if (marker.isEmpty) { 0 } else { marker[String.begin] }
@@ -595,12 +606,12 @@ end text never came.
       !htmlBlockEnds(text, type, lineStart, end)
     }
 
-Removing a block bubbles if it holds the only definition of a label
+Removing a block is refused if it holds the only definition of a label
 that a link or footnote reference outside the removed blocks uses,
 since that would turn the reference into text.
 
-    let checkDefinitionsKept(root: RedNode, removed: List<RedNode>): Void throws Bubble {
-      if (removed.isEmpty) { return; }
+    let checkDefinitionsKept(root: RedNode, removed: List<RedNode>): Boolean {
+      if (removed.isEmpty) { return true; }
       let document = new MarkdownDocument(root);
       let gone = new ListBuilder<MarkdownNode>();
       for (var r = 0; r < removed.length; r += 1) {
@@ -612,7 +623,7 @@ since that would turn the reference into text.
           if (view is LinkReferenceDefinition || view is FootnoteDefinition) { gone.add(view); }
         }
       }
-      if (gone.isEmpty) { return; }
+      if (gone.isEmpty) { return true; }
       let definitions = document.linkReferenceDefinitions;
       let links = document.links;
       let footnotes = document.footnoteDefinitions;
@@ -631,7 +642,9 @@ since that would turn the reference into text.
               for (var i = 0; i < links.length; i += 1) {
                 let link = links[i];
                 let linkLabel = link.label;
-                if (linkLabel != null && normalizeLabel(linkLabel) == label && !inAny(link.node, removed)) { bubble(); }
+                if (linkLabel != null && normalizeLabel(linkLabel) == label && !inAny(link.node, removed)) {
+                  return false;
+                }
               }
             }
           };
@@ -647,7 +660,7 @@ since that would turn the reference into text.
                 let reference = references[i];
                 let found = reference.definition;
                 if (found != null && found.node.offset == view.node.offset && !inAny(reference.node, removed)) {
-                  bubble();
+                  return false;
                 }
               }
             }
@@ -655,6 +668,7 @@ since that would turn the reference into text.
           else -> do {};
         }
       }
+      true
     }
 
     let inAny(node: RedNode, blocks: List<RedNode>): Boolean {
@@ -711,7 +725,7 @@ Whether `edited` is the tree parsing its text gives, as a message for
 The edited text, or what differs from parsing it.
 
     let editedWith(doc: MarkdownDocument, editor: MarkdownEditor, parser: MarkdownParser): String {
-      let edited = editor.toDocument() orelse panic();
+      let edited = editor.toDocument() ?? panic();
       let differs = reparseDiffers(edited, parser);
       if (differs == "") { edited.asWritten } else { "differs from its parse: ${differs}" }
     }
@@ -739,7 +753,7 @@ The edited text, or what differs from parsing it.
       true
     }
 
-    test("setContent and withContent write rich content in place") {
+    test("setContent and withContent write rich content in place") { test =>
       let parser = MarkdownParser.gfm;
       let doc = parser.parse("# Old #\n\n> One\n> two\nlazy\n\n| a | b |\n|---|---|\n| c | d |\n");
       let rich = Inlines.empty.text("New ").emphasis(Inlines.empty.text("*x*")).text(" | ")
@@ -747,29 +761,30 @@ The edited text, or what differs from parsing it.
       let heading = doc.headings[0].withContent(rich);
       assert(startsWithText(heading.asWritten, "# New *\\*x\\** | [l](</u v>) #\n")) { heading.asWritten };
       assert(reparseDiffers(heading, parser) == "") { reparseDiffers(heading, parser) };
-      let quote = doc.children[2] as BlockQuote orelse panic();
-      let paragraph = quote.children[0] as Paragraph orelse panic();
+      let quote = doc.children[2] as BlockQuote;
+      let paragraph = quote.children[0] as Paragraph;
       let lines = paragraph.withContent(Inlines.empty.text("# a").lineBreak().strong(Inlines.empty.text("b")))
-        orelse panic();
+        ?? panic();
       let expected = "# Old #\n\n> \\# a\\\n> **b**\n\n| a | b |\n|---|---|\n| c | d |\n";
       assert(lines.asWritten == expected) { lines.asWritten };
       assert(reparseDiffers(lines, parser) == "") { reparseDiffers(lines, parser) };
-      let plain = paragraph.withText("- not a list") orelse panic();
+      let plain = paragraph.withText("- not a list") ?? panic();
       assert(startsWithText(plain.asWritten, "# Old #\n\n> \\- not a list\n\n|")) { plain.asWritten };
       let cell = doc.tables[0].rows[0].cells[1].withContent(Inlines.empty.code("a|b").text(" c|d"));
       assert(endsWithText(cell.asWritten, "| c | `a\\|b` c\\|d |\n")) { cell.asWritten };
       assert(cell.tables[0].rows[0].cells[1].text == "a|b c|d") { cell.tables[0].rows[0].cells[1].text };
       assert(reparseDiffers(cell, parser) == "") { reparseDiffers(cell, parser) };
-      let empty = do { paragraph.withContent(Inlines.empty); "accepted" } orelse "bubbled";
-      assert(empty == "bubbled") { "a paragraph can't be empty" };
+      let empty = if (paragraph.withContent(Inlines.empty) == null) { "refused" } else { "accepted" };
+      assert(empty == "refused") { "a paragraph can't be empty" };
       let editor = doc.editor();
-      editor.setContent(doc.headings[0], Inlines.empty.text("H")) orelse panic();
-      editor.setText(paragraph, "P") orelse panic();
-      editor.setContent(doc.tables[0].header.cells[0], Inlines.empty.strong(Inlines.empty.text("A"))) orelse panic();
+      assert(editor.setContent(doc.headings[0], Inlines.empty.text("H")));
+      assert(editor.setText(paragraph, "P"));
+      assert(editor.setContent(doc.tables[0].header.cells[0], Inlines.empty.strong(Inlines.empty.text("A"))));
       let all = editedWith(doc, editor, parser);
       assert(all == "# H #\n\n> P\n\n| **A** | b |\n|---|---|\n| c | d |\n") { all };
-      let wrong = do { doc.editor().setContent(quote, Inlines.empty); "accepted" } orelse "bubbled";
-      assert(wrong == "bubbled") { "a block quote has no content of its own" };
+      test.assertPanics("a block quote has no content of its own") {
+        assert(doc.editor().setContent(quote, Inlines.empty));
+      }
     }
 
     test("insertBefore, insertAfter, replace, and remove at the top level") {
@@ -784,28 +799,28 @@ The edited text, or what differs from parsing it.
       let last = blocks[4];
       var editor = doc.editor();
       let note = new MarkdownBuilder();
-      note.heading(2, Inlines.empty.text("Note")) orelse panic();
+      note.heading(2, Inlines.empty.text("Note"));
       note.paragraph(Inlines.empty.text("*Read* this."));
-      editor.insertBefore(heading, note) orelse panic();
-      editor.insertAfter(last, paragraphOf("The end")) orelse panic();
+      editor.insertBefore(heading, note);
+      editor.insertAfter(last, paragraphOf("The end"));
       var written = editedWith(doc, editor, parser);
       assert(written == "## Note\n\n\\*Read\\* this.\n\n${text}\n\nThe end\n") { written };
       editor = doc.editor();
-      editor.insertAfter(heading, paragraphOf("Between")) orelse panic();
-      editor.remove(code) orelse panic();
+      editor.insertAfter(heading, paragraphOf("Between"));
+      editor.remove(code);
       written = editedWith(doc, editor, parser);
       assert(written == "# Title\n\nBetween\n\nIntro\n\n- a\n- b\n\nlast") { written };
       editor = doc.editor();
       let bullets = new MarkdownBuilder();
       bullets.bulletList([paragraphOf("c")]);
-      editor.insertAfter(list, bullets) orelse panic();
-      editor.replace(intro, bullets) orelse panic();
+      editor.insertAfter(list, bullets);
+      editor.replace(intro, bullets);
       written = editedWith(doc, editor, parser);
       assert(written == "# Title\n\n+ c\n\n- a\n- b\n\n+ c\n\n```\ncode\n```\nlast") { written };
       editor = doc.editor();
-      editor.remove(heading) orelse panic();
-      editor.remove(list) orelse panic();
-      editor.remove(last) orelse panic();
+      editor.remove(heading);
+      editor.remove(list);
+      editor.remove(last);
       written = editedWith(doc, editor, parser);
       assert(written == "Intro\n\n```\ncode\n```\n") { written };
       assert(doc.asWritten == text) { "the old document is unchanged" };
@@ -815,19 +830,19 @@ The edited text, or what differs from parsing it.
       let parser = MarkdownParser.gfm;
       let doc = parser.parse("> a\n> # H\nafter\n\n- one\n- two\n\n  more\n\n1.  > q\n\n[^n]: Note.\n\nRef[^n].\n");
       let blocks = blocksOf(doc);
-      let quote = blocks[0] as BlockQuote orelse panic();
-      let list = blocks[2] as ListBlock orelse panic();
-      let ordered = blocks[3] as ListBlock orelse panic();
+      let quote = blocks[0] as BlockQuote;
+      let list = blocks[2] as ListBlock;
+      let ordered = blocks[3] as ListBlock;
       let note = doc.footnoteDefinitions[0];
       let editor = doc.editor();
-      editor.insertAfter(quote.children[1], paragraphOf("q2")) orelse panic();
-      editor.insertBefore(list.items[0].children[0], paragraphOf("first")) orelse panic();
-      editor.remove(list.items[1].children[2]) orelse panic();
-      let inner = (ordered.items[0].children[0] as BlockQuote orelse panic()).children[0];
+      editor.insertAfter(quote.children[1], paragraphOf("q2"));
+      editor.insertBefore(list.items[0].children[0], paragraphOf("first"));
+      editor.remove(list.items[1].children[2]);
+      let inner = (ordered.items[0].children[0] as BlockQuote).children[0];
       let quoted = new MarkdownBuilder();
       quoted.codeBlock("", "x\n");
-      editor.insertAfter(inner, quoted) orelse panic();
-      editor.insertAfter(note.children[0], paragraphOf("More.")) orelse panic();
+      editor.insertAfter(inner, quoted);
+      editor.insertAfter(note.children[0], paragraphOf("More."));
       let written = editedWith(doc, editor, parser);
       let expected = [
         "> a\n> # H\n>\n> q2\n>\nafter\n",
@@ -837,48 +852,39 @@ The edited text, or what differs from parsing it.
         "Ref[^n].\n",
       ].join("\n") { (s: String): String => s };
       assert(written == expected) { written };
-      let removeOnly = do {
-        let e = doc.editor();
-        e.remove(note.children[0]);
-        e.toDocument();
-        "accepted"
-      } orelse "bubbled";
-      assert(removeOnly == "bubbled") { "a footnote definition can't be left empty" };
+      let removeOnly = doc.editor();
+      removeOnly.remove(note.children[0]);
+      assert(removeOnly.toDocument() == null) { "a footnote definition can't be left empty" };
       let lazy = doc.editor();
-      lazy.remove(quote.children[1]) orelse panic();
+      lazy.remove(quote.children[1]);
       let lazyWritten = editedWith(doc, lazy, parser);
       assert(startsWithText(lazyWritten, "> a\n>\nafter\n")) { lazyWritten };
     }
 
-    test("block edits that can't sit as asked bubble") {
+    test("block edits that can't sit as asked are refused, or panic if misused") { test =>
       let parser = MarkdownParser.gfm;
       let doc = parser.parse("[x]\n\n[x]: /u\n\n- a\n\n# H\n\n- b\n\n```\nopen\n");
       let blocks = blocksOf(doc);
       let attempts = [
-        "remove definition", "remove between lists", "after open fence", "list item", "blank line",
-        "remove twice", "remove and edit", "inline",
+        "remove definition", "remove between lists", "after open fence", "remove twice", "remove and edit",
       ];
       for (var i = 0; i < attempts.length; i += 1) {
-        let result = do {
-          let editor = doc.editor();
-          when (i) {
-            0 -> editor.remove(blocks[1]);
-            1 -> editor.remove(blocks[3]);
-            2 -> editor.insertAfter(blocks[5], paragraphOf("x"));
-            3 -> editor.remove((blocks[2] as ListBlock orelse panic()).items[0]);
-            4 -> editor.remove(doc.children[1]);
-            5 -> do { editor.remove(blocks[0]); editor.remove(blocks[0]); };
-            6 -> do { editor.remove(blocks[3]); editor.setLevel(blocks[3] as Heading orelse panic(), 2); };
-            else -> editor.remove(doc.descendants[1]);
-          }
-          editor.toDocument();
-          "accepted"
-        } orelse "bubbled";
-        assert(result == "bubbled") { attempts[i] };
+        let editor = doc.editor();
+        when (i) {
+          0 -> editor.remove(blocks[1]);
+          1 -> editor.remove(blocks[3]);
+          2 -> editor.insertAfter(blocks[5], paragraphOf("x"));
+          3 -> do { editor.remove(blocks[0]); editor.remove(blocks[0]); };
+          else -> do { editor.remove(blocks[3]); assert(editor.setLevel(blocks[3] as Heading, 2)); };
+        }
+        assert(editor.toDocument() == null) { attempts[i] };
       }
+      test.assertPanics("list item") { doc.editor().remove((blocks[2] as ListBlock).items[0]); }
+      test.assertPanics("blank line") { doc.editor().remove(doc.children[1]); }
+      test.assertPanics("inline") { doc.editor().remove(doc.descendants[1]); }
       let both = doc.editor();
-      both.remove(blocks[0]) orelse panic();
-      both.remove(blocks[1]) orelse panic();
+      both.remove(blocks[0]);
+      both.remove(blocks[1]);
       let written = editedWith(doc, both, parser);
       assert(written == "- a\n\n# H\n\n- b\n\n```\nopen\n") { "a definition can go with its links" };
     }
@@ -890,17 +896,17 @@ The edited text, or what differs from parsing it.
       let editor = doc.editor();
       let headings = doc.headings;
       for (var i = 0; i < headings.length; i += 1) {
-        editor.setLevel(headings[i], headings[i].level + 1) orelse panic();
+        assert(editor.setLevel(headings[i], headings[i].level + 1));
       }
-      editor.setDestination(doc.links[0], new LinkTarget("/b")) orelse panic();
-      editor.setContent(doc.tables[0].rows[0].cells[0], Inlines.empty.emphasis(Inlines.empty.text("z"))) orelse panic();
-      let quote = blocksOf(doc)[2] as BlockQuote orelse panic();
-      editor.setText(quote.children[1], "Changed") orelse panic();
-      editor.insertBefore(quote.children[1], paragraphOf("Added")) orelse panic();
+      assert(editor.setDestination(doc.links[0], new LinkTarget("/b")));
+      assert(editor.setContent(doc.tables[0].rows[0].cells[0], Inlines.empty.emphasis(Inlines.empty.text("z"))));
+      let quote = blocksOf(doc)[2] as BlockQuote;
+      assert(editor.setText(quote.children[1], "Changed"));
+      editor.insertBefore(quote.children[1], paragraphOf("Added"));
       let rule = new MarkdownBuilder();
       rule.thematicBreak();
-      editor.insertAfter(blocksOf(doc)[1], rule) orelse panic();
-      editor.remove(blocksOf(doc)[4]) orelse panic();
+      editor.insertAfter(blocksOf(doc)[1], rule);
+      editor.remove(blocksOf(doc)[4]);
       assert(editor.length == 8) { editor.length.toString() };
       let written = editedWith(doc, editor, parser);
       let expected = "## One\n\nSee [a](/b).\n\n***\n\n> ### Two\n>\n> Added\n>\n> Changed\n\n| x |\n|---|\n| *z* |\n";
@@ -910,7 +916,7 @@ The edited text, or what differs from parsing it.
 Random block edits in one container of sample documents: what's
 outside the container stays byte for byte, the blocks kept stay as
 written and in order, among as many new ones as were built, and the
-tree is what parsing its text gives. Some edits bubble, as they should
+tree is what parsing its text gives. Some edits are refused, as they should
 (two at one block, an empty container, a task's first block).
 
     let fuzzDocuments: List<String> = [
@@ -929,7 +935,7 @@ tree is what parsing its text gives. Some edits bubble, as they should
         if (kind == 0) {
           b.paragraph(Inlines.empty.text(texts[random.below(texts.length)]));
         } else if (kind == 1) {
-          b.heading(1 + random.below(6), Inlines.empty.text("h")) orelse panic();
+          b.heading(1 + random.below(6), Inlines.empty.text("h"));
         } else if (kind == 2) {
           b.codeBlock("py", "x\n");
         } else if (kind == 3) {
@@ -939,7 +945,7 @@ tree is what parsing its text gives. Some edits bubble, as they should
         } else if (kind == 5) {
           b.bulletList([paragraphOf("i"), randomBlocks(random)]);
         } else {
-          b.orderedList(random.below(3), [paragraphOf("o")]) orelse panic();
+          b.orderedList(random.below(3), [paragraphOf("o")]);
         }
       }
       b
@@ -1001,21 +1007,21 @@ The code points of `text` from `start` to `end` (or its end, for -1).
           let content = randomBlocks(random);
           let op = random.below(4);
           if (op == 0) {
-            editor.insertBefore(block, content) orelse panic();
+            editor.insertBefore(block, content);
           } else if (op == 1) {
-            editor.insertAfter(block, content) orelse panic();
+            editor.insertAfter(block, content);
           } else if (op == 2) {
-            editor.replace(block, content) orelse panic();
+            editor.replace(block, content);
             gone.add(at);
           } else {
-            editor.remove(block) orelse panic();
+            editor.remove(block);
             gone.add(at);
           }
           if (op != 3) { added += content.blocks.length; }
         }
-        let maybe: MarkdownDocument? = editor.toDocument() orelse null;
+        let maybe: MarkdownDocument? = editor.toDocument();
         if (maybe == null) { continue; }
-        let edited = maybe as MarkdownDocument orelse panic();
+        let edited = maybe as MarkdownDocument;
         made += 1;
         let differs = reparseDiffers(edited, parser);
         assert(differs == "") { differs };
@@ -1029,10 +1035,10 @@ The code points of `text` from `start` to `end` (or its end, for -1).
         var up = container.node;
         while (up.parent != null) {
           path.add(up.index);
-          up = up.parent as RedNode orelse panic();
+          up = up.parent as RedNode;
         }
         for (var i = path.length - 1; i >= 0; i -= 1) {
-          node = new RedNode(node.green.children[path[i]] as GreenNode orelse panic(), node, 0, path[i]);
+          node = new RedNode(node.green.children[path[i]] as GreenNode, node, 0, path[i]);
         }
         let now = blocksOf(if (path.isEmpty) { edited } else { holderViewOf(node) });
         let kept = new ListBuilder<String>();

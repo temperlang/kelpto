@@ -57,7 +57,7 @@ surrogate, stays as it was.
         let next = text.next(i);
         if (c >= char'A' && c <= char'Z') {
           out.append(text.slice(runStart, i));
-          out.appendCodePoint(c + 32) orelse panic();
+          out.appendCodePoint(c + 32);
           runStart = next;
         } else if (c >= 0x80 && mapInto(foldStarts, foldRuns, c, null)) {
           out.append(text.slice(runStart, i));
@@ -84,7 +84,7 @@ a final `Σ` is `σ`. Unlike case folding, `ß` stays `ß`.
         let next = text.next(i);
         if (c >= char'A' && c <= char'Z') {
           out.append(text.slice(runStart, i));
-          out.appendCodePoint(c + 32) orelse panic();
+          out.appendCodePoint(c + 32);
           runStart = next;
         } else if (c >= 0x80 && mapInto(lowerStarts, lowerRuns, c, null)) {
           out.append(text.slice(runStart, i));
@@ -167,7 +167,7 @@ to is appended to it.
             if (c == start) {
               if (out != null) {
                 for (var j = 3; j < n; j += 1) {
-                  out.appendCodePoint(start + unzigzag(numbers[j])) orelse panic();
+                  out.appendCodePoint(start + unzigzag(numbers[j]));
                 }
               }
               return true;
@@ -181,7 +181,7 @@ to is appended to it.
             if (c < at) {
               if (stride == 2 && (c - start) % 2 != 0) { return false; }
               if (out != null) {
-                out.appendCodePoint(c + unzigzag(numbers[3])) orelse panic();
+                out.appendCodePoint(c + unzigzag(numbers[3]));
               }
               return true;
             }

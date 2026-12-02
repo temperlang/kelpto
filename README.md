@@ -56,7 +56,7 @@ gfm.taskListItems[0].withChecked(true).asWritten; // "…- [x] todo\n"
 ```temper
 let a = tokenizeHtml("<a href=\"/old\" class=x>Go</a>").startTags[0];
 a.name;                                     // "a"
-(a.attribute("href") as Attribute orelse panic()).withValue("/new").asWritten;
+(a.attribute("href") as Attribute).withValue("/new").asWritten;
                                             // "<a href=\"/new\" class=x>Go</a>"
 ```
 

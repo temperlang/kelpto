@@ -238,7 +238,7 @@ tree's attributes, so `java&#x09;script:` reads the same.
         } else if (c == char':') {
           return if (first) { null } else { scheme.toString() };
         } else if (isAsciiAlpha(c) || (!first && (isAsciiDigit(c) || c == char'+' || c == char'-' || c == char'.'))) {
-          scheme.appendCodePoint(if (c >= char'A' && c <= char'Z') { c + 32 } else { c }) orelse panic();
+          scheme.appendCodePoint(if (c >= char'A' && c <= char'Z') { c + 32 } else { c });
           first = false;
           i = url.next(i);
         } else {

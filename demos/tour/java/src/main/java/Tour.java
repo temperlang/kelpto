@@ -152,12 +152,6 @@ public final class Tour {
         edited = edited.getLinkReferenceDefinitions().get(0).withDestination(new LinkTarget("https://example.com/new"));
         changes(text, edited.getAsWritten());
         System.out.println("at level 2: " + shown(edited.getHeadings().get(0).withLevel(2).getHeadings().get(0).getAsWritten()));
-        try {
-            edited.getHeadings().get(0).withLevel(7);
-            System.out.println("level 7: done");
-        } catch (RuntimeException e) {
-            System.out.println("level 7: throws");
-        }
 
         section("3. Render, safe by default");
 
@@ -191,11 +185,8 @@ public final class Tour {
         renamed = renamed.getFootnoteReferences().get(0).withLabel("bytes");
         System.out.println("reference renamed: reference finds " + labelOf(renamed.getFootnoteReferences().get(0).getDefinition()));
         System.out.println(shown(renamed.getAsWritten()));
-        try {
-            notes.getFootnoteDefinitions().get(0).withLabel("two words");
-            System.out.println("label 'two words': done");
-        } catch (RuntimeException e) {
-            System.out.println("label 'two words': throws");
+        if (notes.getFootnoteDefinitions().get(0).withLabel("two words") == null) {
+            System.out.println("label 'two words': refused");
         }
     
         section("6. Walk and transform");

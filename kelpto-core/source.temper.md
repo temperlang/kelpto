@@ -71,7 +71,7 @@ attribute names.
         let next = text.next(i);
         if (c >= char'A' && c <= char'Z') {
           out.append(text.slice(runStart, i));
-          out.appendCodePoint(c + 32) orelse panic();
+          out.appendCodePoint(c + 32);
           runStart = next;
         }
         i = next;

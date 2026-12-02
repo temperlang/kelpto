@@ -9,8 +9,8 @@ doc.asWritten;               // the input, byte for byte
 doc.headings[0].text;        // "Old"
 doc.links[0].destination?.url; // "/old", from its definition
 doc.headings[0].withText("New").asWritten;     // "# New\n\n> See <b>this</b>.\n…"
-(doc.headings[0].withLevel(2) orelse panic()).asWritten; // "## Old\n…"
-(doc.linkReferenceDefinitions[0].withDestination(new LinkTarget("/new")) orelse panic())
+(doc.headings[0].withLevel(2) ?? panic()).asWritten; // "## Old\n…"
+(doc.linkReferenceDefinitions[0].withDestination(new LinkTarget("/new")) ?? panic())
   .asWritten;                // "…[home]: /new\n"
 doc.toHtml();                // "<h1>Old</h1>\n<blockquote>\n<p>See &lt;b&gt;…"
                              // "…<li><em>b</em> <a href=\"/old\">home</a></li>…"
@@ -124,7 +124,7 @@ each method giving new content, so calls chain.
 
 ```temper
 let b = new MarkdownBuilder();
-b.heading(2, Inlines.empty.text("Report for <Ana> #1")) orelse panic();
+b.heading(2, Inlines.empty.text("Report for <Ana> #1"));
 b.paragraph(Inlines.empty.text("Said: ").emphasis(Inlines.empty.text("*really*"))
   .text(" see ").link(Inlines.empty.text("the [docs]"), new LinkTarget("docs/read me.md")));
 let item = new MarkdownBuilder();
@@ -205,7 +205,8 @@ editor takes edits to views of one document (`setText`, `setLevel`,
 `setInfo`, `setDestination`, `setChecked`, and `setLabel`, as the
 views' `with…` edits), and `toDocument()` makes them all in one pass,
 copying each changed path once and leaving every other byte as
-written. Edits that overlap, such as two to one heading, bubble.
+written. Edits that overlap, such as two to one heading, give a null
+document, and a `set…` that can't be written gives false.
 
 ```temper
 let doc = parseMarkdown("# Guide\n\nRead [this](start.md) and [that][t].\n\n[t]: /api\n");
@@ -214,15 +215,15 @@ let all = doc.descendants;
 for (var i = 0; i < all.length; i += 1) {
   let view = all[i];
   when (view) {
-    is Heading -> editor.setLevel(view, view.level + 1) orelse panic();
+    is Heading -> editor.setLevel(view, view.level + 1) || panic();
     is Link -> if (view.style == "inline") {
-      editor.setDestination(view, new LinkTarget("https://x.test/${view.destination?.url ?? ""}")) orelse panic();
+      editor.setDestination(view, new LinkTarget("https://x.test/${view.destination?.url ?? ""}")) || panic();
     };
-    is LinkReferenceDefinition -> editor.setDestination(view, new LinkTarget("https://x.test${view.destination.url}")) orelse panic();
+    is LinkReferenceDefinition -> editor.setDestination(view, new LinkTarget("https://x.test${view.destination.url}")) || panic();
     else -> do {};
   }
 }
-(editor.toDocument() orelse panic()).asWritten;
+(editor.toDocument() ?? panic()).asWritten;
   // "## Guide\n\nRead [this](https://x.test/start.md) and [that][t].\n\n[t]: https://x.test/api\n"
 ```
 
@@ -243,20 +244,20 @@ every other byte stays as written. `setContent` and `withContent` take
 
 ```temper
 let doc = parseMarkdown("# Notes\n\n> Old advice.\n> # Tip\n\nThe end.\n");
-let quote = doc.children[2] as BlockQuote orelse panic();
+let quote = doc.children[2] as BlockQuote;
 let warning = new MarkdownBuilder();
 warning.paragraph(Inlines.empty.strong(Inlines.empty.text("Careful:")).text(" it's *hot*."));
 let editor = doc.editor();
-editor.replace(quote.children[0], warning) orelse panic();
-editor.setContent(doc.headings[1], Inlines.empty.text("Tip ").code("#1")) orelse panic();
-editor.remove(doc.children[4]) orelse panic();
-(editor.toDocument() orelse panic()).asWritten;
+editor.replace(quote.children[0], warning);
+editor.setContent(doc.headings[1], Inlines.empty.text("Tip ").code("#1")) || panic();
+editor.remove(doc.children[4]);
+(editor.toDocument() ?? panic()).asWritten;
   // "# Notes\n\n> **Careful:** it's \\*hot\\*.\n>\n> # Tip `#1`\n"
 ```
 
 Lists that would join (same marker), an indented block after a list,
 or anything after a fence that never closes, would read otherwise, so
-those edits bubble; so does removing the only definition a reference
+those edits give a null document; so does removing the only definition a reference
 uses. List items themselves aren't targets yet: replace the list.
 
 Worked examples, a table of contents with every link destination, and

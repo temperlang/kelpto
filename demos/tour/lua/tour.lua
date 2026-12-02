@@ -115,11 +115,6 @@ edited = edited.taskListItems[3]:withChecked(true)
 edited = edited.linkReferenceDefinitions[1]:withDestination(LinkTarget("https://example.com/new"))
 changes(text, edited.asWritten)
 print("at level 2: " .. shown(edited.headings[1]:withLevel(2).headings[1].asWritten))
-if pcall(edited.headings[1].withLevel, edited.headings[1], 7) then
-  print("level 7: done")
-else
-  print("level 7: throws")
-end
 
 section("3. Render, safe by default")
 
@@ -159,11 +154,8 @@ print("definition renamed: reference finds " .. labelOf(renamed.footnoteReferenc
 renamed = renamed.footnoteReferences[1]:withLabel("bytes")
 print("reference renamed: reference finds " .. labelOf(renamed.footnoteReferences[1].definition))
 print(shown(renamed.asWritten))
-local footnote = notes.footnoteDefinitions[1]
-if pcall(footnote.withLabel, footnote, "two words") then
-  print("label 'two words': done")
-else
-  print("label 'two words': throws")
+if null_to_nil(notes.footnoteDefinitions[1]:withLabel("two words")) == nil then
+  print("label 'two words': refused")
 end
 
 section("6. Walk and transform")

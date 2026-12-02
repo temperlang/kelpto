@@ -89,11 +89,6 @@ edited = edited.task_list_items[2].with_checked(True)
 edited = edited.link_reference_definitions[0].with_destination(LinkTarget("https://example.com/new"))
 changes(text, edited.as_written)
 print(f"at level 2: {shown(edited.headings[0].with_level(2).headings[0].as_written)}")
-try:
-    edited.headings[0].with_level(7)
-    print("level 7: done")
-except RuntimeError:
-    print("level 7: throws")
 
 section("3. Render, safe by default")
 
@@ -129,11 +124,8 @@ renamed = renamed.footnote_references[0].with_label("bytes")
 found = renamed.footnote_references[0].definition
 print(f"reference renamed: reference finds {found.label if found else 'nothing'}")
 print(shown(renamed.as_written))
-try:
-    notes.footnote_definitions[0].with_label("two words")
-    print("label 'two words': done")
-except RuntimeError:
-    print("label 'two words': throws")
+if notes.footnote_definitions[0].with_label("two words") is None:
+    print("label 'two words': refused")
 
 section("6. Walk and transform")
 

@@ -130,10 +130,6 @@ Read [the docs][docs].
     changes(text, &edited.as_written());
     let level2 = edited.headings()[0].with_level(2).expect("a level from 1 to 6");
     println!("at level 2: {}", shown(&level2.headings()[0].as_written()));
-    match edited.headings()[0].with_level(7) {
-        Ok(_) => println!("level 7: done"),
-        Err(_) => println!("level 7: throws"),
-    }
 
     section("3. Render, safe by default");
 
@@ -170,9 +166,8 @@ Read [the docs][docs].
     renamed = renamed.footnote_references()[0].with_label("bytes").expect("a label");
     println!("reference renamed: reference finds {}", label_of(renamed.footnote_references()[0].definition()));
     println!("{}", shown(&renamed.as_written()));
-    match notes.footnote_definitions()[0].with_label("two words") {
-        Ok(_) => println!("label 'two words': done"),
-        Err(_) => println!("label 'two words': throws"),
+    if notes.footnote_definitions()[0].with_label("two words").is_none() {
+        println!("label 'two words': refused");
     }
 
     section("6. Walk and transform");
@@ -193,15 +188,15 @@ Read [the docs][docs].
     let editor = guide_doc.editor();
     for view in views.iter() {
         if let Some(heading) = cast::<Heading>(view.clone()) {
-            editor.set_level(heading.clone(), heading.level() + 1).expect("a level from 1 to 6");
+            assert!(editor.set_level(heading.clone(), heading.level() + 1), "a level from 1 to 6");
         } else if let Some(link) = cast::<Link>(view.clone()) {
             let url = link.destination().expect("defined").url();
             if link.style().as_str() == "inline" && !url.starts_with('#') {
-                editor.set_destination(view.clone(), LinkTarget::new(format!("{base}{url}"))).expect("one line");
+                assert!(editor.set_destination(view.clone(), LinkTarget::new(format!("{base}{url}"))), "one line");
             }
         } else if let Some(definition) = cast::<LinkReferenceDefinition>(view.clone()) {
             let url = definition.destination().url();
-            editor.set_destination(view.clone(), LinkTarget::new(format!("{base}{url}"))).expect("one line");
+            assert!(editor.set_destination(view.clone(), LinkTarget::new(format!("{base}{url}"))), "one line");
         }
     }
     changes(guide, &editor.to_document().expect("no overlapping edits").as_written());
@@ -212,7 +207,7 @@ Read [the docs][docs].
     let name = "<Ana> #1";
     let said = "*really*";
     let b = MarkdownBuilder::new();
-    b.heading(2, Inlines::empty().text(format!("Report for {name}"))).expect("a level from 1 to 6");
+    b.heading(2, Inlines::empty().text(format!("Report for {name}")));
     b.paragraph(
         Inlines::empty().text("Said: ").emphasis(Inlines::empty().text(said)).text(" see ").link(
             Inlines::empty().text("the [docs]"),
@@ -246,14 +241,14 @@ Read [the docs][docs].
     for view in advice_doc.descendants().iter() {
         if let Some(paragraph) = cast::<Paragraph>(view.clone()) {
             match paragraph.text().as_str() {
-                "Old advice." => advice_editor.replace(view.clone(), warning.clone()).expect("a block"),
-                "two" => advice_editor.insert_after(view.clone(), also.clone()).expect("a block"),
-                "Draft, remove me." => advice_editor.remove(view.clone()).expect("a block"),
+                "Old advice." => advice_editor.replace(view.clone(), warning.clone()),
+                "two" => advice_editor.insert_after(view.clone(), also.clone()),
+                "Draft, remove me." => advice_editor.remove(view.clone()),
                 _ => {}
             }
         } else if let Some(heading) = cast::<Heading>(view.clone()) {
             if heading.text().as_str() == "Tip" {
-                advice_editor.set_content(view.clone(), Inlines::empty().text("Tip ").code("#1")).expect("a heading");
+                assert!(advice_editor.set_content(view.clone(), Inlines::empty().text("Tip ").code("#1")), "a heading");
             }
         }
     }

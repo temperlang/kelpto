@@ -109,18 +109,9 @@ Section("2. Edit one part");
 var edited = doc.Headings[0].WithText("Release notes, 0.1");
 edited = edited.Tables[0].Rows[2].Cells[1].WithText("ready");
 edited = edited.TaskListItems[2].WithChecked(true);
-edited = edited.LinkReferenceDefinitions[0].WithDestination(new LinkTarget("https://example.com/new"));
+edited = edited.LinkReferenceDefinitions[0].WithDestination(new LinkTarget("https://example.com/new"))!;
 Changes(text, edited.AsWritten);
-Console.WriteLine($"at level 2: {Shown(edited.Headings[0].WithLevel(2).Headings[0].AsWritten)}");
-try
-{
-    edited.Headings[0].WithLevel(7);
-    Console.WriteLine("level 7: done");
-}
-catch (Exception)
-{
-    Console.WriteLine("level 7: throws");
-}
+Console.WriteLine($"at level 2: {Shown(edited.Headings[0].WithLevel(2)!.Headings[0].AsWritten)}");
 
 Section("3. Render, safe by default");
 
@@ -149,19 +140,14 @@ var notes = MarkdownParser.Gfm.Parse("Lossless[^1], always.\n\n[^1]: Every byte.
 var reference = notes.FootnoteReferences[0];
 Console.WriteLine($"reference {reference.Label} -> definition {reference.Definition!.Label}");
 Rendered("html", notes.ToHtml());
-var renamed = notes.FootnoteDefinitions[0].WithLabel("bytes");
+var renamed = notes.FootnoteDefinitions[0].WithLabel("bytes")!;
 Console.WriteLine($"definition renamed: reference finds {renamed.FootnoteReferences[0].Definition?.Label ?? "nothing"}");
-renamed = renamed.FootnoteReferences[0].WithLabel("bytes");
+renamed = renamed.FootnoteReferences[0].WithLabel("bytes")!;
 Console.WriteLine($"reference renamed: reference finds {renamed.FootnoteReferences[0].Definition?.Label ?? "nothing"}");
 Console.WriteLine(Shown(renamed.AsWritten));
-try
+if (notes.FootnoteDefinitions[0].WithLabel("two words") is null)
 {
-    notes.FootnoteDefinitions[0].WithLabel("two words");
-    Console.WriteLine("label 'two words': done");
-}
-catch (Exception)
-{
-    Console.WriteLine("label 'two words': throws");
+    Console.WriteLine("label 'two words': refused");
 }
 
 Section("6. Walk and transform");
@@ -198,7 +184,7 @@ foreach (var view in guideDoc.Descendants)
         editor.SetDestination(d, new LinkTarget(baseUrl + d.Destination.Url));
     }
 }
-Changes(guide, editor.ToDocument().AsWritten);
+Changes(guide, editor.ToDocument()!.AsWritten);
 
 Section("7. Build from plain strings");
 
@@ -251,7 +237,7 @@ foreach (var view in adviceDoc.Descendants)
         adviceEditor.SetContent(tip, Inlines.Empty.Text("Tip ").Code("#1"));
     }
 }
-var advised = adviceEditor.ToDocument();
+var advised = adviceEditor.ToDocument()!;
 Rendered("markdown", advised.AsWritten);
 Console.WriteLine($"heading: {advised.Headings[1].Text}");
 

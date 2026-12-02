@@ -1566,24 +1566,24 @@ after something not a letter or digit.
       let doc = parseMarkdown(
         "***a** b* [t *x*](</u r> \"T\") ![alt *i*][ref] <me@x.test> &ouml;\\\nend `c`\n\n[REF]: /img 'R'\n",
       );
-      let paragraph = doc.children[0] as Paragraph orelse panic();
+      let paragraph = doc.children[0] as Paragraph;
       let inlines = paragraph.children;
-      let em = inlines[0] as Emphasis orelse panic();
+      let em = inlines[0] as Emphasis;
       assert(em.marker == "*" && em.text == "a b") { em.text };
-      let strong = em.children[0] as Strong orelse panic();
+      let strong = em.children[0] as Strong;
       assert(strong.marker == "**" && strong.asWritten == "**a**") { strong.asWritten };
-      let link = inlines[2] as Link orelse panic();
+      let link = inlines[2] as Link;
       assert(link.style == "inline" && link.text == "t x") { link.text };
       assert(link.destination?.url == "/u r" && link.title == "T") { link.asWritten };
       assert(link.label == null && link.children.length == 2) { "inline" };
-      let image = inlines[4] as Image orelse panic();
+      let image = inlines[4] as Image;
       assert(image.style == "full" && image.label == "ref" && image.alt == "alt i") { image.alt };
       assert(image.destination?.url == "/img" && image.title == "R") { "from the definition" };
-      let autolink = inlines[6] as Autolink orelse panic();
+      let autolink = inlines[6] as Autolink;
       assert(autolink.isEmail && autolink.destination.url == "mailto:me@x.test") { autolink.text };
-      let reference = inlines[8] as CharacterReference orelse panic();
+      let reference = inlines[8] as CharacterReference;
       assert(reference.asWritten == "&ouml;" && reference.value == "ö") { reference.value };
-      let hardBreak = inlines[9] as HardBreak orelse panic();
+      let hardBreak = inlines[9] as HardBreak;
       assert(hardBreak.style == "backslash") { hardBreak.style };
       assert(paragraph.text == "a b t x alt i me@x.test ö\nend c") { paragraph.text };
       let html = doc.toHtml();
@@ -1600,16 +1600,16 @@ what emphasis doesn't use is text.
 
     test("inlines keep every code point") {
       let doc = parseMarkdown("*a **b** [x][] [y]*\n\n[x]: /x\n[Y]: /y\n");
-      let inlines = (doc.children[0] as Paragraph orelse panic()).children;
-      let em = inlines[0] as Emphasis orelse panic();
+      let inlines = (doc.children[0] as Paragraph).children;
+      let em = inlines[0] as Emphasis;
       assert(em.asWritten == "*a **b** [x][] [y]*") { em.asWritten };
-      let leftover = parseMarkdown("***a**\n").blocks[0] as Paragraph orelse panic();
-      let first = leftover.children[0] as Text orelse panic();
+      let leftover = parseMarkdown("***a**\n").blocks[0] as Paragraph;
+      let first = leftover.children[0] as Text;
       assert(first.text == "*" && leftover.children[1] is Strong) { first.text };
       let links = em.children;
-      let collapsed = links[3] as Link orelse panic();
+      let collapsed = links[3] as Link;
       assert(collapsed.style == "collapsed" && collapsed.label == "x") { collapsed.asWritten };
-      let shortcut = links[5] as Link orelse panic();
+      let shortcut = links[5] as Link;
       assert(shortcut.style == "shortcut" && shortcut.destination?.url == "/y") { shortcut.asWritten };
     }
 
@@ -1624,25 +1624,25 @@ what emphasis doesn't use is text.
       let text = "See [a *b*](/old \"t\") and [c]().\n";
       let doc = parseMarkdown(text);
       let links = new ListBuilder<Link>();
-      let inlines = (doc.children[0] as Paragraph orelse panic()).children;
+      let inlines = (doc.children[0] as Paragraph).children;
       for (var i = 0; i < inlines.length; i += 1) {
         let inline = inlines[i];
         if (inline is Link) { links.add(inline); }
       }
-      let edited = links[0].withDestination(new LinkTarget("/new path")) orelse panic();
+      let edited = links[0].withDestination(new LinkTarget("/new path")) ?? panic();
       assert(edited.asWritten == "See [a *b*](</new path> \"t\") and [c]().\n") { edited.asWritten };
-      let filled = links[1].withDestination(new LinkTarget("/c")) orelse panic();
+      let filled = links[1].withDestination(new LinkTarget("/c")) ?? panic();
       assert(filled.asWritten == "See [a *b*](/old \"t\") and [c](/c).\n") { filled.asWritten };
       assert(doc.asWritten == text) { "the old document is unchanged" };
-      let reference = parseMarkdown("[r]\n\n[r]: /r\n").blocks[0] as Paragraph orelse panic();
-      let bad = do { (reference.children[0] as Link orelse panic()).withDestination(new LinkTarget("/x")); "accepted" } orelse "bubbled";
-      assert(bad == "bubbled") { "a reference's destination is its definition's" };
+      let reference = parseMarkdown("[r]\n\n[r]: /r\n").blocks[0] as Paragraph;
+      let bad = if ((reference.children[0] as Link).withDestination(new LinkTarget("/x")) == null) { "refused" } else { "accepted" };
+      assert(bad == "refused") { "a reference's destination is its definition's" };
     }
 
     test("hrefs are percent-encoded only when rendered") {
       let html = parseMarkdown("[a](<b c'ö&amp;\\>>)\n").toHtml();
       assert(html == "<p><a href=\"b%20c&#x27;%C3%B6&amp;%3E\">a</a></p>\n") { html };
-      let target = (parseMarkdown("[a](<b c'ö&amp;\\>>)\n").children[0] as Paragraph orelse panic()).children[0] as Link orelse panic();
+      let target = (parseMarkdown("[a](<b c'ö&amp;\\>>)\n").children[0] as Paragraph).children[0] as Link;
       assert(target.destination?.url == "b c'ö&>") { target.destination?.url ?? "null" };
     }
 

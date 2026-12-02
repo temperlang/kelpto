@@ -566,8 +566,9 @@ checking every entry as the Temper code reads it:
   `replaceAll`, which sorts the targets' paths and copies each node on
   them once: one pass, however many edits, all worked out against the
   original document, so nothing is walked again. Overlapping edits
-  bubble, as do views from another document, as far as a check of
-  kinds and widths along each path sees.
+  give a null document (as kelpto-core's `editAll` gives null), and
+  views from another document panic, as far as a check of kinds and
+  widths along each path sees.
 - **Inserting and removing blocks** (2026-11-03): the editor's
   `insertBefore`, `insertAfter`, `replace`, and `remove` take a block
   and a `MarkdownBuilder`, so the editor and builder share content
@@ -583,7 +584,7 @@ checking every entry as the Temper code reads it:
   Blank lines set new blocks apart (making a tight list loose), and
   removing a block leaves one where neighbors would touch; blank lines
   after a list go inside it, as parsing puts them. What would still
-  read otherwise bubbles: lists joining (the builder picks a marker
+  read otherwise gives a null document: lists joining (the builder picks a marker
   unlike its neighbors' first), an indented block after a list, a
   footnote definition, or indented code, anything after an unclosed
   fence or HTML block, an emptied container, a task item's first
@@ -595,7 +596,7 @@ checking every entry as the Temper code reads it:
   A paragraph's new lines take its container's prefixes, parsed in
   place as above. Not yet: link text, list items as targets (they need
   the list's marker, numbering, and tightness), and tabs in a list
-  item's prefix (those bubble).
+  item's prefix (those give null).
 - **Real documents:** `tests/samples` runs a scrape and a transform on
   the CommonMark spec and some READMEs, checking that only the edited
   bytes change; the benchmarks will use the same files.
@@ -611,7 +612,7 @@ user text never needs hand-escaping.
   a `MarkdownBuilder` built, and sets a heading's, paragraph's, or
   cell's content from `Inlines`, so a builder creates and an editor
   changes, with the same escaping. `MarkdownBuilder`'s methods add a block each
-  and return nothing (`heading(level, content)`, which bubbles outside
+  and return nothing (`heading(level, content)`, which panics outside
   1 to 6, `paragraph`, `codeBlock(info, code)`, `thematicBreak`,
   `blockQuote(builder)`, `bulletList(builders)`, and
   `orderedList(start, builders)`), then `toMarkdown()` or
@@ -650,7 +651,7 @@ user text never needs hand-escaping.
   already follow his sealed interfaces by where a node may go:
   `BlockChild`, `ListChild`, `ParagraphChild`, `LinkTextChild`):
   - **Typed nesting when building:** content types per position, so
-    invalid nesting fails to compile rather than escaping or bubbling
+    invalid nesting fails to compile rather than escaping or failing
     (link text can't hold a link, a heading holds no blocks). Today
     one `Inlines` serves every inline position.
   - **Foreign content:** HTML from a kelpto-html tree or builder, or a

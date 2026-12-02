@@ -123,11 +123,11 @@ the standard implies (such as `<tbody>`) and for nodes of plain HTML.
     export let markdownNodeOf(node: BuiltNode): MarkdownNode? {
       let origin = node.origin;
       if (origin == null) { return null; }
-      var red = origin as RedNode orelse panic();
+      var red = origin as RedNode;
       while (isHtmlKind(red)) {
         let up = red.parent;
         if (up == null) { return null; }
-        red = up as RedNode orelse panic();
+        red = up as RedNode;
       }
       viewOf(red)
     }
@@ -252,12 +252,12 @@ renderSafe(parseMarkdownWithHtml("# Hi <i>there</i>"), SanitizerPolicy.github, n
       let doc = parseMarkdownWithHtml("Hi <b class=x>there</b>");
       let raws = doc.rawHtml;
       assert(raws.length == 2) { raws.length.toString() };
-      let node = raws[0].htmlNode as RedNode orelse panic();
+      let node = raws[0].htmlNode as RedNode;
       assert(node.kind.name == "HtmlTokens") { node.kind.name };
       assert(node.root.kind.name == "Document") { "one tree, Markdown at the top" };
       let b = htmlOf(raws[0]).startTags[0];
       assert(b.name == "b") { b.name };
-      assert((b.attribute("class") as Attribute orelse panic()).value == "x") { "attribute" };
+      assert((b.attribute("class") as Attribute).value == "x") { "attribute" };
       assert(b.span.toString() == "3+11") { b.span.toString() };
       let plain = parseMarkdown("Hi <b class=x>there</b>").rawHtml;
       assert(plain[0].htmlNode == null) { "kelpto-md alone keeps it opaque" };
@@ -269,7 +269,7 @@ An edit through kelpto-html's views, inside a Markdown document.
     test("editing HTML inside Markdown") {
       let doc = parseMarkdownWithHtml("# Title\n\nSee <code lang=py>x</code>.\n");
       let code = htmlOf(doc.rawHtml[0]).startTags[0];
-      let top = (code.attribute("lang") as Attribute orelse panic()).withValue("rust");
+      let top = (code.attribute("lang") as Attribute).withValue("rust");
       let edited = new MarkdownDocument(top.node);
       assert(edited.asWritten == "# Title\n\nSee <code lang=\"rust\">x</code>.\n") { edited.asWritten };
       assert(edited.headings[0].text == "Title") { "still a Markdown document" };
@@ -297,7 +297,7 @@ attributes at its start tag, and a Markdown link's `href` at the link.
         "${r.kind} ${r.name} ${r.origin?.kind?.name ?? "-"} ${r.origin?.span?.toString() ?? "-"}"
       };
       assert(removed == "attribute style HtmlStartTag 5+51 | attribute onmouseover HtmlStartTag 5+51 | url href Link 71+31") { removed };
-      let link = safe.removals[2].origin as RedNode orelse panic();
+      let link = safe.removals[2].origin as RedNode;
       assert(viewOf(link) is Link && safe.removals[2].value == "javascript:scrollTo(0,0)") { "the link" };
     }
 
@@ -551,18 +551,18 @@ for an implied element, and `<b>` left open, as the parser reopens it.
       assert(
         html == "<div class=\"note\">\n<p><em>Hi</em> <b>there</b></p>\n</div>\n<table><tbody><tr><td>x</td></tr></tbody></table>\n"
       ) { html };
-      let div = built.children[0] as Element orelse panic();
-      let tag = div.startTag as StartTag orelse panic();
+      let div = built.children[0] as Element;
+      let tag = div.startTag as StartTag;
       assert(tag.asWritten == "<div class=note>" && tag.node.root.kind.name == "Document") { "in the Markdown tree" };
       assert(markdownNodeOf(div) is HtmlBlock) { "the HTML block" };
-      let p = div.children[1] as Element orelse panic();
+      let p = div.children[1] as Element;
       assert(p.startTag == null && markdownNodeOf(p) is Paragraph) { "Markdown's p" };
-      let em = p.children[0] as Element orelse panic();
+      let em = p.children[0] as Element;
       assert(markdownNodeOf(em) is Emphasis && (markdownNodeOf(em.children[0])?.node?.kind?.name ?? "") == "Text") { "emphasis" };
-      let b = p.children[2] as Element orelse panic();
+      let b = p.children[2] as Element;
       assert(b.startTag?.asWritten == "<b>" && markdownNodeOf(b) is RawHtml) { "raw b" };
-      let table = built.children[2] as Element orelse panic();
-      let tbody = table.children[0] as Element orelse panic();
+      let table = built.children[2] as Element;
+      let tbody = table.children[0] as Element;
       assert(tbody.origin == null && markdownNodeOf(tbody) == null) { "implied" };
       assert(markdownNodeOf(parseHtmlFragment("<p>", new FragmentContext("body")).children[0]) == null) { "plain HTML" };
     }
