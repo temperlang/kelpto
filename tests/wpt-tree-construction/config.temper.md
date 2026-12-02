@@ -7,3 +7,4 @@ code, as the other vendored tests are (see `README.md` here and
 published.
 
     export let name = "kelpto-wpt-tree-construction-tests";
+    export let requireTry = true;

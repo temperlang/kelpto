@@ -7,3 +7,4 @@ here and `NOTICE` at the top of the repo). Nothing depends on it, and
 it isn't published.
 
     export let name = "kelpto-gfm-tests";
+    export let requireTry = true;

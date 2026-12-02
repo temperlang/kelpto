@@ -53,8 +53,8 @@ kinds that hold them, to find the same container in a parse.
           conts.add("> ");
           kinds.add(id);
         } else if (id == listItemKind.id) {
-          let width = itemContentWidth(node);
-          opens.add(markerOfWidth(width));
+          let width = try itemContentWidth(node);
+          opens.add(try markerOfWidth(width));
           conts.add(spacesOf(width));
           kinds.add(id);
         } else if (id == footnoteDefinitionKind.id) {
@@ -142,7 +142,7 @@ for the line after is kept, for a block whose line had none.
     let parsedInContainer(
       container: RedNode, body: String, atStart: Boolean, endPrefix: Boolean,
     ): List<GreenElement> throws EditRefused {
-      let prefixes = prefixesOf(container);
+      let prefixes = try prefixesOf(container);
       let text = "${prefixes.open}#\n${prefixed(body, prefixes.cont, prefixes.cont)}${prefixes.cont}#\n";
       let extensions = inlineExtensionsOf(container);
       var node = redRoot(parseWith(text, opaqueRawHtml, extensions));
@@ -191,7 +191,7 @@ Throws `EditRefused` for empty content, since a paragraph can't be empty.
     let paragraphContentEdit(node: RedNode, content: Inlines): Replacement throws EditRefused {
       let text = writeInlines(content.pieces, paragraphContext);
       if (text.isEmpty) { throw new EditRefused("empty paragraph"); }
-      let parsed = parsedInContainer(node.parent as RedNode, "${text}\n", true, false);
+      let parsed = try parsedInContainer(node.parent as RedNode, "${text}\n", true, false);
       if (parsed.length != 1 || parsed[0].kind.id != paragraphKind.id) { panic(); }
       let made = (parsed[0] as GreenNode).children;
       let kids = new ListBuilder<GreenElement>();
@@ -243,9 +243,9 @@ against the blocks that container will hold.
       let removed = new ListBuilder<RedNode>();
       for (var k = 0; k < keys.length; k += 1) {
         let group = (groups[keys[k]] orelse panic()).toList();
-        new ContainerEdits(root, group[0].node.parent as RedNode, group, splices, removed).make();
+        try new ContainerEdits(root, group[0].node.parent as RedNode, group, splices, removed).make();
       }
-      checkDefinitionsKept(root, removed.toList());
+      try checkDefinitionsKept(root, removed.toList());
       splices.toList()
     }
 
@@ -329,13 +329,13 @@ at the start or end, becomes one splice.
             addAll(chunks, afters[p]);
             continue;
           }
-          if (!chunks.isEmpty || anyRemoved) { gap(lastKept, p, chunks.toList()); }
+          if (!chunks.isEmpty || anyRemoved) { try gap(lastKept, p, chunks.toList()); }
           chunks = new ListBuilder<MarkdownBuilder>();
           anyRemoved = false;
           addAll(chunks, afters[p]);
           lastKept = p;
         }
-        if (!chunks.isEmpty || anyRemoved) { gap(lastKept, -1, chunks.toList()); }
+        if (!chunks.isEmpty || anyRemoved) { try gap(lastKept, -1, chunks.toList()); }
       }
 
       private positionOf(node: RedNode): Int {
@@ -367,7 +367,7 @@ lines, in place of everything between.
         }
         let starItem = before == null && container.hasKind(listItemKind) &&
           (container.childOfKind(listMarkerKind)?.asWritten ?? "") == "*";
-        let chunkText = combined.markdownBetween(listMarkerOf(before), listMarkerOf(after), starItem);
+        let chunkText = try combined.markdownBetween(listMarkerOf(before), listMarkerOf(after), starItem);
         if (before == null && container.childOfKind(taskMarkerKind) != null) {
 
 A task list item's first block is its task's text, after its marker.
@@ -413,7 +413,7 @@ parsing puts it.
           let needsBlank = (after != null || !chunkText.isEmpty || endBlank) && !endsWithBlankLine(before);
           if (!endsLine(before) && (needsBlank || !chunkText.isEmpty || endBlank)) { lineEndAt(before); }
           if (needsBlank) {
-            if (holdsBlankAfter(before)) { blankInside(before, 1); } else { body.append("\n"); }
+            if (holdsBlankAfter(before)) { try blankInside(before, 1); } else { body.append("\n"); }
           }
         }
         body.append(chunkText);
@@ -434,7 +434,7 @@ written again in place.
         );
         if (blanksMove) {
           if (chunkText.isEmpty) {
-            blankInside(before as RedNode, trailingBlanks);
+            try blankInside(before as RedNode, trailingBlanks);
           } else {
             for (var i = 0; i < trailingBlanks; i += 1) { body.append("\n"); }
           }
@@ -457,7 +457,7 @@ there's nothing new, or past the last block).
           }
         }
         let elements: List<GreenElement> = if (bodyText.isEmpty) { [] } else {
-          parsedInContainer(container, bodyText, before == null, endPrefix)
+          try parsedInContainer(container, bodyText, before == null, endPrefix)
         };
         splices.add(new Splice(container, from, to, elements));
       }
@@ -535,7 +535,7 @@ after one.
         let end = at.green.children.length;
         let blanks = new StringBuilder();
         for (var i = 0; i < count; i += 1) { blanks.append("\n"); }
-        splices.add(new Splice(at, end, end, parsedInContainer(at, blanks.toString(), false, false)));
+        splices.add(new Splice(at, end, end, try parsedInContainer(at, blanks.toString(), false, false)));
       }
     }
 

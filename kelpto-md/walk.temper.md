@@ -248,7 +248,7 @@ As `withText` on a `Heading`, a `Paragraph`, or a `TableCell`.
       public setText(view: MarkdownNode, text: String): Void throws EditRefused {
         when (view) {
           is Heading -> edits.add(headingTextEdit(view.node, text));
-          is Paragraph -> edits.add(paragraphContentEdit(view.node, Inlines.empty.text(text)));
+          is Paragraph -> edits.add(try paragraphContentEdit(view.node, Inlines.empty.text(text)));
           is TableCell -> edits.add(cellTextEdit(view.node, text));
           else -> panic();
         }
@@ -260,7 +260,7 @@ rich content, written as `MarkdownBuilder` writes it.
       public setContent(view: MarkdownNode, content: Inlines): Void throws EditRefused {
         when (view) {
           is Heading -> edits.add(headingContentEdit(view.node, content));
-          is Paragraph -> edits.add(paragraphContentEdit(view.node, content));
+          is Paragraph -> edits.add(try paragraphContentEdit(view.node, content));
           is TableCell -> edits.add(cellContentEdit(view.node, content));
           else -> panic();
         }
@@ -269,13 +269,13 @@ rich content, written as `MarkdownBuilder` writes it.
 As `Heading.withLevel`.
 
       public setLevel(heading: Heading, level: Int): Void throws EditRefused {
-        edits.add(headingLevelEdit(heading.node, level));
+        edits.add(try headingLevelEdit(heading.node, level));
       }
 
 As `CodeBlock.withInfo`.
 
       public setInfo(block: CodeBlock, info: String): Void throws EditRefused {
-        edits.add(infoEdit(block.node, info));
+        edits.add(try infoEdit(block.node, info));
       }
 
 As `withDestination` on a `Link`, an `Image`, or a
@@ -283,9 +283,9 @@ As `withDestination` on a `Link`, an `Image`, or a
 
       public setDestination(view: MarkdownNode, target: LinkTarget): Void throws EditRefused {
         when (view) {
-          is Link -> edits.add(linkDestinationEdit(view.node, target));
-          is Image -> edits.add(linkDestinationEdit(view.node, target));
-          is LinkReferenceDefinition -> edits.add(destinationEdit(view.node, target));
+          is Link -> edits.add(try linkDestinationEdit(view.node, target));
+          is Image -> edits.add(try linkDestinationEdit(view.node, target));
+          is LinkReferenceDefinition -> edits.add(try destinationEdit(view.node, target));
           else -> panic();
         }
       }
@@ -301,8 +301,8 @@ As `withLabel` on a `FootnoteDefinition` or a `FootnoteReference`.
 
       public setLabel(view: MarkdownNode, label: String): Void throws EditRefused {
         when (view) {
-          is FootnoteDefinition -> edits.add(footnoteDefinitionLabelEdit(view.node, label));
-          is FootnoteReference -> edits.add(footnoteReferenceLabelEdit(view.node, label));
+          is FootnoteDefinition -> edits.add(try footnoteDefinitionLabelEdit(view.node, label));
+          is FootnoteReference -> edits.add(try footnoteReferenceLabelEdit(view.node, label));
           else -> panic();
         }
       }
@@ -341,7 +341,7 @@ can't sit as asked (see "Inserting, removing, and replacing blocks").
 Panics if a view came from another document.
 
       public toDocument(): MarkdownDocument throws EditRefused {
-        let splices = blockSplices(root, blockEdits.toList());
+        let splices = try blockSplices(root, blockEdits.toList());
         new MarkdownDocument(editAll(root, edits.toList(), splices) orelse throw new EditRefused("edits overlap"))
       }
     }

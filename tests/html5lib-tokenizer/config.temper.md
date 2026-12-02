@@ -6,3 +6,4 @@ vendored tests are (see `README.md` here and `NOTICE` at the top of the
 repo). Nothing depends on it, and it isn't published.
 
     export let name = "kelpto-html5lib-tokenizer-tests";
+    export let requireTry = true;

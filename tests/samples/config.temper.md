@@ -7,3 +7,4 @@ of its own, apart from Kelpto's code, since the spec is under CC-BY-SA
 depends on it, and it isn't published.
 
     export let name = "kelpto-sample-tests";
+    export let requireTry = true;

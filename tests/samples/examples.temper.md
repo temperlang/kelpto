@@ -56,15 +56,15 @@ it only joins, without removing dot segments.
         let view = all[i];
         if (isEdited(view)) {
           when (view) {
-            is Heading -> editor.setLevel(view, view.level + 1);
-            is Link -> editor.setDestination(view, new LinkTarget(resolve(base, view.destination?.url ?? "")));
-            is Image -> editor.setDestination(view, new LinkTarget(resolve(base, view.destination?.url ?? "")));
-            is LinkReferenceDefinition -> editor.setDestination(view, new LinkTarget(resolve(base, view.destination.url)));
+            is Heading -> try editor.setLevel(view, view.level + 1);
+            is Link -> try editor.setDestination(view, new LinkTarget(resolve(base, view.destination?.url ?? "")));
+            is Image -> try editor.setDestination(view, new LinkTarget(resolve(base, view.destination?.url ?? "")));
+            is LinkReferenceDefinition -> try editor.setDestination(view, new LinkTarget(resolve(base, view.destination.url)));
             else -> do {};
           }
         }
       }
-      editor.toDocument()
+      try editor.toDocument()
     }
 
     let isEdited(view: MarkdownNode): Boolean {
