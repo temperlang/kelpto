@@ -584,7 +584,7 @@ marker: the number of `#`, or a setext underline's character, kept
 the same length. Panics for a level outside 1 to 6, and throws
 `EditRefused` past 2 for a setext heading, which has no such levels.
 
-      public withLevel(level: Int): MarkdownDocument throws EditRefused { applied(headingLevelEdit(node, level)) }
+      public withLevel(level: Int): MarkdownDocument throws EditRefused { try applied(headingLevelEdit(node, level)) }
     }
 
     let applied(edit: Replacement): MarkdownDocument { new MarkdownDocument(edit.apply()) }
@@ -661,14 +661,14 @@ their container's prefixes; its leading spaces stay. Throws
 editor instead).
 
       public withText(text: String): MarkdownDocument throws EditRefused {
-        applied(paragraphContentEdit(node, plainInlines(text)))
+        try applied(paragraphContentEdit(node, plainInlines(text)))
       }
 
 As `withText`, with rich content, written as
 `MarkdownBuilder.paragraph` writes it.
 
       public withContent(content: Inlines): MarkdownDocument throws EditRefused {
-        applied(paragraphContentEdit(node, content))
+        try applied(paragraphContentEdit(node, content))
       }
     }
 
@@ -718,7 +718,7 @@ Only the info string changes; the fences, whitespace, and code stay as
 written. Throws `EditRefused` if `info` has a line break, or a backtick after a
 backtick fence, which would change what the fence means.
 
-      public withInfo(info: String): MarkdownDocument throws EditRefused { applied(infoEdit(node, info)) }
+      public withInfo(info: String): MarkdownDocument throws EditRefused { try applied(infoEdit(node, info)) }
     }
 
     let infoEdit(node: RedNode, info: String): Replacement throws EditRefused {
@@ -830,7 +830,7 @@ Throws `EditRefused` if `target` has a line break, which a destination
 can't hold.
 
       public withDestination(target: LinkTarget): MarkdownDocument throws EditRefused {
-        applied(destinationEdit(node, target))
+        try applied(destinationEdit(node, target))
       }
     }
 
@@ -868,7 +868,7 @@ Replaces the destination of a definition or inline link with `target`,
 or puts one in after `(` and any whitespace if there was none.
 
     let destinationEdit(node: RedNode, target: LinkTarget): Replacement throws EditRefused {
-      let written = new GreenToken(linkDestinationKind, writeDestination(target.url));
+      let written = try new GreenToken(linkDestinationKind, writeDestination(target.url));
       let old = node.childOfKind(linkDestinationKind);
       if (old != null) {
         return new Replacement(old, written);
@@ -1163,12 +1163,12 @@ label. References to the old label no longer reach it. Throws
 `label` is a valid one (see `checkFootnoteLabel`).
 
       public withLabel(label: String): MarkdownDocument throws EditRefused {
-        applied(footnoteDefinitionLabelEdit(node, label))
+        try applied(footnoteDefinitionLabelEdit(node, label))
       }
     }
 
     let footnoteDefinitionLabelEdit(node: RedNode, label: String): Replacement throws EditRefused {
-      checkFootnoteLabel(label);
+      try checkFootnoteLabel(label);
       let token = node.childOfKind(labelTextKind) as RedToken;
       new Replacement(token, new GreenToken(labelTextKind, label))
     }
@@ -1506,7 +1506,7 @@ changes. Throws `EditRefused` if `target` has a line break, or for a reference
 link, whose destination is its definition's: edit that instead.
 
       public withDestination(target: LinkTarget): MarkdownDocument throws EditRefused {
-        applied(linkDestinationEdit(node, target))
+        try applied(linkDestinationEdit(node, target))
       }
     }
 
@@ -1532,13 +1532,13 @@ The description as plain text, as `alt` gets it.
 As `Link.withDestination`.
 
       public withDestination(target: LinkTarget): MarkdownDocument throws EditRefused {
-        applied(linkDestinationEdit(node, target))
+        try applied(linkDestinationEdit(node, target))
       }
     }
 
     let linkDestinationEdit(node: RedNode, target: LinkTarget): Replacement throws EditRefused {
       if (linkStyleOf(node) != "inline") { throw new EditRefused("a reference link's destination is its definition's"); }
-      destinationEdit(node, target)
+      try destinationEdit(node, target)
     }
 
     let linkStyleOf(node: RedNode): String {
@@ -1745,12 +1745,12 @@ label. Throws `EditRefused` unless `label` is a valid one (see
 `checkFootnoteLabel`).
 
       public withLabel(label: String): MarkdownDocument throws EditRefused {
-        applied(footnoteReferenceLabelEdit(node, label))
+        try applied(footnoteReferenceLabelEdit(node, label))
       }
     }
 
     let footnoteReferenceLabelEdit(node: RedNode, label: String): Replacement throws EditRefused {
-      checkFootnoteLabel(label);
+      try checkFootnoteLabel(label);
       let kids = node.green.children;
       let out = new ListBuilder<GreenElement>();
       var placed = false;

@@ -498,7 +498,7 @@ first, then splices.
 
     export let replaceAll(root: RedNode, replacements: List<Replacement>): RedNode throws EditConflict {
       let none: List<Splice> = [];
-      editAll(root, replacements, none)
+      try editAll(root, replacements, none)
     }
 
 One change to a node's list of children, for inserting and removing:
@@ -560,7 +560,7 @@ The root itself: nothing else can change with it.
           edits.froms[a] - edits.froms[b]
         } else { edits.tos[a] - edits.tos[b] }
       };
-      redRoot(rebuild(root.green, 0, edits, sorted, 0, n))
+      try redRoot(rebuild(root.green, 0, edits, sorted, 0, n))
     }
 
 Every edit as a splice of its parent's children: the parent's path,
@@ -660,7 +660,7 @@ rebuilt once; the child list is copied once.
           var e = d + 1;
           while (e < to && edits.paths[sorted[e]][depth] == i) { e += 1; }
           let child = kids[i] as GreenNode;
-          out.add(rebuild(child, depth + 1, edits, sorted, d, e));
+          try out.add(rebuild(child, depth + 1, edits, sorted, d, e));
           d = e;
         } else {
           out.add(kids[i]);
