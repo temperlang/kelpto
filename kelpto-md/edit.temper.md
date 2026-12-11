@@ -54,7 +54,7 @@ kinds that hold them, to find the same container in a parse.
           kinds.add(id);
         } else if (id == listItemKind.id) {
           let width = try itemContentWidth(node);
-          try opens.add(markerOfWidth(width));
+          opens.add(try markerOfWidth(width));
           conts.add(spacesOf(width));
           kinds.add(id);
         } else if (id == footnoteDefinitionKind.id) {
@@ -535,7 +535,7 @@ after one.
         let end = at.green.children.length;
         let blanks = new StringBuilder();
         for (var i = 0; i < count; i += 1) { blanks.append("\n"); }
-        try splices.add(new Splice(at, end, end, parsedInContainer(at, blanks.toString(), false, false)));
+        splices.add(new Splice(at, end, end, try parsedInContainer(at, blanks.toString(), false, false)));
       }
     }
 
