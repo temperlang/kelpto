@@ -40,23 +40,23 @@ These run today, on every backend.
 
 ```temper
 let doc = parseMarkdown("# Old title\n\nSee <b>this</b>.\n\n```py\nx = 1\n```\n");
-doc.headings[0].text;                       // "Old title"
-doc.headings[0].withText("New title").asWritten; // "# New title\n\nSee <b>this</b>.\n…", the rest untouched
-doc.toHtml();                               // "…<p>See &lt;b&gt;this&lt;/b&gt;.</p>…", raw HTML escaped
-new MarkdownRenderer().withRawHtmlTrusted().render(doc); // "…<p>See <b>this</b>.</p>…"
-new MarkdownRenderer().withHeadingIds().withAlerts().render(doc); // "<h1 id=\"old-title\">Old title</h1>…", as on GitHub
+let title = doc.headings[0].text;           // "Old title"
+let edited = doc.headings[0].withText("New title").asWritten; // "# New title\n\nSee <b>this</b>.\n…", the rest untouched
+let html = doc.toHtml();                    // "…<p>See &lt;b&gt;this&lt;/b&gt;.</p>…", raw HTML escaped
+let trusted = new MarkdownRenderer().withRawHtmlTrusted().render(doc); // "…<p>See <b>this</b>.</p>…"
+let github = new MarkdownRenderer().withHeadingIds().withAlerts().render(doc); // "<h1 id=\"old-title\">Old title</h1>…", as on GitHub
 
 let gfm = MarkdownParser.gfm.parse("| a | b |\n|---|--:|\n| ~~x~~ | www.example.com |\n\n- [ ] todo\n");
-gfm.tables[0].rows[0].cells[1].alignment;   // "right"
-gfm.taskListItems[0].withChecked(true).asWritten; // "…- [x] todo\n"
+let alignment = gfm.tables[0].rows[0].cells[1].alignment; // "right"
+let checked = gfm.taskListItems[0].withChecked(true).asWritten; // "…- [x] todo\n"
 ```
 
 **HTML alone:**
 
 ```temper
 let a = tokenizeHtml("<a href=\"/old\" class=x>Go</a>").startTags[0];
-a.name;                                     // "a"
-(a.attribute("href") as Attribute orelse panic()).withValue("/new").asWritten;
+let name = a.name;                          // "a"
+let moved = (a.attribute("href") as Attribute orelse panic()).withValue("/new").asWritten;
                                             // "<a href=\"/new\" class=x>Go</a>"
 ```
 
@@ -64,8 +64,8 @@ a.name;                                     // "a"
 
 ```temper
 let doc = parseMarkdownWithHtml("Hi <b class=x>there</b><script>alert(1)</script>");
-htmlOf(doc.rawHtml[0]).startTags[0].name;   // "b": an HTML subtree in the Markdown tree
-renderSafe(doc).html;                       // "<p>Hi <b class=\"x\">there</b></p>\n"
+let tag = htmlOf(doc.rawHtml[0]).startTags[0].name; // "b": an HTML subtree in the Markdown tree
+let safe = renderSafe(doc).html;            // "<p>Hi <b class=\"x\">there</b></p>\n"
 ```
 
 The same in **Python**:

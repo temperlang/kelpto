@@ -61,7 +61,7 @@ surrogate, stays as it was.
           runStart = next;
         } else if (c >= 0x80 && mapInto(foldStarts, foldRuns, c, null)) {
           out.append(text.slice(runStart, i));
-          mapInto(foldStarts, foldRuns, c, out);
+          _ = mapInto(foldStarts, foldRuns, c, out);
           runStart = next;
         }
         i = next;
@@ -88,7 +88,7 @@ a final `Σ` is `σ`. Unlike case folding, `ß` stays `ß`.
           runStart = next;
         } else if (c >= 0x80 && mapInto(lowerStarts, lowerRuns, c, null)) {
           out.append(text.slice(runStart, i));
-          mapInto(lowerStarts, lowerRuns, c, out);
+          _ = mapInto(lowerStarts, lowerRuns, c, out);
           runStart = next;
         }
         i = next;

@@ -207,7 +207,7 @@ The start of plain text not yet in an item.
         this.noDeclarationEnd = end;
         this.noCdataEnd = end;
         this.pending = start;
-        newNode(inlineContentKind);
+        _ = newNode(inlineContentKind);
       }
 
 Ready for other content of the same document, as if new. A tree
@@ -253,7 +253,7 @@ a third of what a parse allocated in JavaScript (2026-11-03).
         newlines.clear();
         newlinesScanned = false;
         pending = start;
-        newNode(inlineContentKind);
+        _ = newNode(inlineContentKind);
       }
 
 ### Items
@@ -301,14 +301,14 @@ a node.
 Appends a token to `parent`, unless it's empty; `textToken` appends a
 textual one.
 
-      private token(parent: Int, kind: Kind, start: StringIndex, end: StringIndex): Int {
+      @mayIgnoreResult private token(parent: Int, kind: Kind, start: StringIndex, end: StringIndex): Int {
         if (start >= end) { return -1; }
         let item = newItem(kind, start, end);
         append(parent, item);
         item
       }
 
-      private textToken(parent: Int, kind: Kind, start: StringIndex, end: StringIndex): Int {
+      @mayIgnoreResult private textToken(parent: Int, kind: Kind, start: StringIndex, end: StringIndex): Int {
         if (start >= end) { return -1; }
         let item = newTextItem(kind, start, end);
         append(parent, item);
@@ -1635,7 +1635,7 @@ what emphasis doesn't use is text.
       assert(filled.asWritten == "See [a *b*](/old \"t\") and [c](/c).\n") { filled.asWritten };
       assert(doc.asWritten == text) { "the old document is unchanged" };
       let reference = parseMarkdown("[r]\n\n[r]: /r\n").blocks[0] as Paragraph orelse panic();
-      let bad = do { (reference.children[0] as Link orelse panic()).withDestination(new LinkTarget("/x")); "accepted" } orelse "bubbled";
+      let bad = do { _ = (reference.children[0] as Link orelse panic()).withDestination(new LinkTarget("/x")); "accepted" } orelse "bubbled";
       assert(bad == "bubbled") { "a reference's destination is its definition's" };
     }
 
@@ -1674,8 +1674,8 @@ Each must roundtrip, and render without failing.
         }
         let text = out.toString();
         let doc = parseMarkdown(text);
-        doc.toHtml();
-        new MarkdownRenderer().withRawHtmlTrusted().render(doc);
+        _ = doc.toHtml();
+        _ = new MarkdownRenderer().withRawHtmlTrusted().render(doc);
         if (doc.asWritten != text) {
           failures += 1;
           if (first == "") { first = text; }

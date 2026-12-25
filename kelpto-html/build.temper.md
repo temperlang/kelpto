@@ -350,7 +350,7 @@ as lists in `contentLists`, by index.
 
       public constructor(scripting: Boolean) {
         this.scripting = scripting;
-        addSynthetic(documentNode, "", htmlNs);
+        _ = addSynthetic(documentNode, "", htmlNs);
       }
 
 A node from no token, so without data or attributes: the document,
@@ -766,7 +766,7 @@ so an `option` leaving it can update `selectedcontent` (see
 adoption agency algorithm's removals count too, as in browsers, which
 finish an element either way.
 
-      private pop(): Int {
+      @mayIgnoreResult private pop(): Int {
         let node = stack.removeLast();
         if (sawSelectedContent) { optionClosed(node); }
         node
@@ -849,7 +849,7 @@ The appropriate place for inserting a node, with foster parenting.
         id
       }
 
-      private insertElement(t: TreeToken, name: String, space: Int): Int {
+      @mayIgnoreResult private insertElement(t: TreeToken, name: String, space: Int): Int {
         let id = createElement(t, name, space);
         place(current());
         tree.insert(placeParent, id, placeBefore);
@@ -868,11 +868,11 @@ The appropriate place for inserting a node, with foster parenting.
         id
       }
 
-      private insertHtml(t: TreeToken): Int { insertElement(t, t.name, htmlNs) }
+      @mayIgnoreResult private insertHtml(t: TreeToken): Int { insertElement(t, t.name, htmlNs) }
 
 An element the standard implies, from no token.
 
-      private insertImplied(name: String): Int {
+      @mayIgnoreResult private insertImplied(name: String): Int {
         let id = addSynthetic(elementNode, name, htmlNs);
         place(current());
         tree.insert(placeParent, id, placeBefore);

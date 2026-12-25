@@ -6,23 +6,23 @@ written.
 ```temper
 let tokens = tokenizeHtml("<A HREF='/old?a=1&amp;b=2' class=x>Go</a>");
 let a = tokens.startTags[0];
-a.name;                          // "a" (lowercased, as HTML compares)
-a.attributes[0].value;           // "/old?a=1&b=2" (references decoded)
+let name = a.name;               // "a" (lowercased, as HTML compares)
+let value = a.attributes[0].value; // "/old?a=1&b=2" (references decoded)
 let href = a.attribute("href") as Attribute orelse panic();
-href.withValue("/new").asWritten; // "<A HREF=\"/new\" class=x>Go</a>"
+let moved = href.withValue("/new").asWritten; // "<A HREF=\"/new\" class=x>Go</a>"
 
 let result = HtmlTokenizer.html.tokenize("<p id=a id=b>");
-result.errors[0].code;           // "duplicate-attribute"
+let code = result.errors[0].code; // "duplicate-attribute"
 
 let doc = parseHtml("<p>One<p>Two<table><td>x</table>");
-doc.body?.children.length;       // 2: the two p elements
-doc.html;                        // "<html><head></head><body><p>One</p><p>Two<table><tbody>…"
+let count = doc.body?.children?.length; // 2: the two p elements
+let html = doc.html;             // "<html><head></head><body><p>One</p><p>Two<table><tbody>…"
 
 let cells = parseHtmlFragment("<td>1<td>2", new FragmentContext("tr"));
-cells.html;                      // "<td>1</td><td>2</td>", as innerHTML of a tr reads it
-parseHtmlFragment("<td>1<td>2", new FragmentContext("div")).html; // "12"
+let row = cells.html;            // "<td>1</td><td>2</td>", as innerHTML of a tr reads it
+let text = parseHtmlFragment("<td>1<td>2", new FragmentContext("div")).html; // "12"
 
-sanitizeHtml("<a href='java&#x09;script:x' onclick=y>Hi</a><script>z</script>").html; // "<a>Hi</a>"
+let safe = sanitizeHtml("<a href='java&#x09;script:x' onclick=y>Hi</a><script>z</script>").html; // "<a>Hi</a>"
 ```
 
 - **The WHATWG tokenizer, in full:** every state of the HTML

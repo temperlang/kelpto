@@ -31,8 +31,8 @@ builder.token(word, " world");
 builder.finishNode();
 let root = redRoot(builder.finish());
 let second = root.children[1];
-second.span.toString();      // "5+6"
-second.asWritten;            // " world"
+let span = second.span.toString(); // "5+6"
+let text = second.asWritten;  // " world"
 ```
 
 Also what both parsers need of text:

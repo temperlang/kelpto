@@ -1612,9 +1612,9 @@ edited document renders as its text parses.
         let again = MarkdownParser.gfm.parse(edits[i].asWritten).toHtml();
         assert(edits[i].toHtml() == again) { again };
       }
-      let bad = do { doc.footnoteDefinitions[0].withLabel("a b"); "accepted" } orelse "bubbled";
+      let bad = do { _ = doc.footnoteDefinitions[0].withLabel("a b"); "accepted" } orelse "bubbled";
       assert(bad == "bubbled") { "a label can't hold a space" };
-      let empty = do { doc.footnoteReferences[0].withLabel(""); "accepted" } orelse "bubbled";
+      let empty = do { _ = doc.footnoteReferences[0].withLabel(""); "accepted" } orelse "bubbled";
       assert(empty == "bubbled") { "nor be empty" };
       let cell = MarkdownParser.gfm.parse("| a |\n| - |\n| [^p\\|q] |\n").footnoteReferences[0];
       let cellEdit = cell.withLabel("r") orelse panic();

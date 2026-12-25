@@ -295,7 +295,7 @@ held is taken first.
         }
         let token = last as GreenNode orelse panic();
         if (state == 0 && !unfinished(token)) {
-          forward(token, heldOffset, heldIndex);
+          _ = forward(token, heldOffset, heldIndex);
         } else {
           carryFrom = heldOffset;
           carryState = state;
@@ -306,7 +306,7 @@ held is taken first.
         let last = held;
         if (last != null) {
           held = null;
-          forward(last, heldOffset, heldIndex);
+          _ = forward(last, heldOffset, heldIndex);
         }
       }
 

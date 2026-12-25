@@ -5,29 +5,29 @@ written; render to HTML with raw HTML escaped by default.
 
 ```temper
 let doc = parseMarkdown("# Old\n\n> See <b>this</b>.\n\n- a\n- *b* [home]\n\n[home]: /old\n");
-doc.asWritten;               // the input, byte for byte
-doc.headings[0].text;        // "Old"
-doc.links[0].destination?.url; // "/old", from its definition
-doc.headings[0].withText("New").asWritten;     // "# New\n\n> See <b>this</b>.\n…"
-(doc.headings[0].withLevel(2) orelse panic()).asWritten; // "## Old\n…"
-(doc.linkReferenceDefinitions[0].withDestination(new LinkTarget("/new")) orelse panic())
+let written = doc.asWritten; // the input, byte for byte
+let title = doc.headings[0].text; // "Old"
+let url = doc.links[0].destination?.url; // "/old", from its definition
+let retitled = doc.headings[0].withText("New").asWritten; // "# New\n\n> See <b>this</b>.\n…"
+let level2 = (doc.headings[0].withLevel(2) orelse panic()).asWritten; // "## Old\n…"
+let moved = (doc.linkReferenceDefinitions[0].withDestination(new LinkTarget("/new")) orelse panic())
   .asWritten;                // "…[home]: /new\n"
-doc.toHtml();                // "<h1>Old</h1>\n<blockquote>\n<p>See &lt;b&gt;…"
+let html = doc.toHtml();     // "<h1>Old</h1>\n<blockquote>\n<p>See &lt;b&gt;…"
                              // "…<li><em>b</em> <a href=\"/old\">home</a></li>…"
-new MarkdownRenderer().withRawHtmlTrusted().render(doc); // "…<p>See <b>this</b>.</p>…"
+let trusted = new MarkdownRenderer().withRawHtmlTrusted().render(doc); // "…<p>See <b>this</b>.</p>…"
 
 let gfm = MarkdownParser.gfm.parse("| a | b |\n|:--|--:|\n| ~~x~~ | www.example.com |\n\n- [ ] todo\n");
 let cell = gfm.tables[0].rows[0].cells[1];
-cell.alignment;                  // "right"
-cell.withText("a|b").asWritten;  // "…| ~~x~~ | a\\|b |\n…"
-gfm.taskListItems[0].withChecked(true).asWritten; // "…- [x] todo\n"
-new MarkdownRenderer().withRawHtmlTrusted().withDisallowedRawHtmlFiltered().render(gfm);
+let alignment = cell.alignment;  // "right"
+let escaped = cell.withText("a|b").asWritten; // "…| ~~x~~ | a\\|b |\n…"
+let checked = gfm.taskListItems[0].withChecked(true).asWritten; // "…- [x] todo\n"
+let gfmHtml = new MarkdownRenderer().withRawHtmlTrusted().withDisallowedRawHtmlFiltered().render(gfm);
                                  // GFM's own HTML: "<table>\n<thead>…<del>x</del>…"
-MarkdownParser.commonMark.withTables(true).parse("| a |\n| - |\n"); // one extension
+let tables = MarkdownParser.commonMark.withTables(true).parse("| a |\n| - |\n"); // one extension
 
 let notes = MarkdownParser.gfm.parse("Hi[^n].\n\n[^n]: A note.\n");
-notes.footnoteReferences[0].definition?.label;   // "n"
-notes.toHtml();   // "<p>Hi<sup class=\"footnote-ref\"><a href=\"#fn-n\" …>1</a></sup>.</p>\n<section …"
+let label = notes.footnoteReferences[0].definition?.label; // "n"
+let notesHtml = notes.toHtml(); // "<p>Hi<sup class=\"footnote-ref\"><a href=\"#fn-n\" …>1</a></sup>.</p>\n<section …"
 ```
 
 - **All of CommonMark 0.31.2,** by its two-phase algorithm: every
@@ -130,9 +130,9 @@ b.paragraph(Inlines.empty.text("Said: ").emphasis(Inlines.empty.text("*really*")
 let item = new MarkdownBuilder();
 item.paragraph(Inlines.empty.text("1. first, `x`"));
 b.bulletList([item]);
-b.toMarkdown();
+let markdown = b.toMarkdown();
   // "## Report for \\<Ana> #1\n\nSaid: *\\*really\\** see [the \\[docs\\]](<docs/read me.md>)\n\n- 1\\. first, \\`x\\`\n"
-b.toDocument().links[0].text;   // "the [docs]"
+let linkText = b.toDocument().links[0].text; // "the [docs]"
 ```
 
 Blocks: `heading`, `paragraph`, `codeBlock(info, code)` (its fence
@@ -154,7 +154,7 @@ task list items are still to come.
 
 ```temper
 let doc = MarkdownParser.gfm.parse("# Set up\n\n> [!NOTE]\n> Read *this*.\n\n```py\npass\n```\n\n# Set up\n");
-new MarkdownRenderer().withHeadingIds().withAlerts().withCodeHighlighter { (info: String, code: String): List<HighlightSpan>? =>
+let html = new MarkdownRenderer().withHeadingIds().withAlerts().withCodeHighlighter { (info: String, code: String): List<HighlightSpan>? =>
   if (info == "py") { [new HighlightSpan("keyword", "pass"), new HighlightSpan("", "\n")] } else { null }
 }.render(doc);
   // "<h1 id=\"set-up\">Set up</h1>\n"
@@ -222,7 +222,7 @@ for (var i = 0; i < all.length; i += 1) {
     else -> do {};
   }
 }
-(editor.toDocument() orelse panic()).asWritten;
+let edited = (editor.toDocument() orelse panic()).asWritten;
   // "## Guide\n\nRead [this](https://x.test/start.md) and [that][t].\n\n[t]: https://x.test/api\n"
 ```
 
@@ -250,7 +250,7 @@ let editor = doc.editor();
 editor.replace(quote.children[0], warning) orelse panic();
 editor.setContent(doc.headings[1], Inlines.empty.text("Tip ").code("#1")) orelse panic();
 editor.remove(doc.children[4]) orelse panic();
-(editor.toDocument() orelse panic()).asWritten;
+let edited = (editor.toDocument() orelse panic()).asWritten;
   // "# Notes\n\n> **Careful:** it's \\*hot\\*.\n>\n> # Tip `#1`\n"
 ```
 

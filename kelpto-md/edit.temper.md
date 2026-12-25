@@ -760,7 +760,7 @@ The edited text, or what differs from parsing it.
       assert(endsWithText(cell.asWritten, "| c | `a\\|b` c\\|d |\n")) { cell.asWritten };
       assert(cell.tables[0].rows[0].cells[1].text == "a|b c|d") { cell.tables[0].rows[0].cells[1].text };
       assert(reparseDiffers(cell, parser) == "") { reparseDiffers(cell, parser) };
-      let empty = do { paragraph.withContent(Inlines.empty); "accepted" } orelse "bubbled";
+      let empty = do { _ = paragraph.withContent(Inlines.empty); "accepted" } orelse "bubbled";
       assert(empty == "bubbled") { "a paragraph can't be empty" };
       let editor = doc.editor();
       editor.setContent(doc.headings[0], Inlines.empty.text("H")) orelse panic();
@@ -840,7 +840,7 @@ The edited text, or what differs from parsing it.
       let removeOnly = do {
         let e = doc.editor();
         e.remove(note.children[0]);
-        e.toDocument();
+        _ = e.toDocument();
         "accepted"
       } orelse "bubbled";
       assert(removeOnly == "bubbled") { "a footnote definition can't be left empty" };
@@ -871,7 +871,7 @@ The edited text, or what differs from parsing it.
             6 -> do { editor.remove(blocks[3]); editor.setLevel(blocks[3] as Heading orelse panic(), 2); };
             else -> editor.remove(doc.descendants[1]);
           }
-          editor.toDocument();
+          _ = editor.toDocument();
           "accepted"
         } orelse "bubbled";
         assert(result == "bubbled") { attempts[i] };

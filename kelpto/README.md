@@ -24,19 +24,19 @@ kelpto-md and kelpto-html together, so neither imports the other:
 
 ```temper
 let doc = parseMarkdownWithHtml("Hi <b class=x>there</b><script>alert(1)</script>");
-doc.asWritten;                             // the input, byte for byte
-htmlOf(doc.rawHtml[0]).startTags[0].name;  // "b"
-renderSafe(doc).html;                      // "<p>Hi <b class=\"x\">there</b></p>\n"
-renderSafe(parseMarkdownWithHtml("[x](JavaScript:alert(1))")).html; // "<p><a>x</a></p>\n"
-renderSafe(doc).removals[0].kind;          // "element": the script
+let written = doc.asWritten;               // the input, byte for byte
+let tag = htmlOf(doc.rawHtml[0]).startTags[0].name; // "b"
+let safe = renderSafe(doc).html;           // "<p>Hi <b class=\"x\">there</b></p>\n"
+let link = renderSafe(parseMarkdownWithHtml("[x](JavaScript:alert(1))")).html; // "<p><a>x</a></p>\n"
+let removed = renderSafe(doc).removals[0].kind; // "element": the script
 
 let github = new MarkdownRenderer().withRawHtmlTrusted().withHeadingIds().withAlerts();
 let page = MarkdownParser.gfm.withRawHtmlHandler(new ParsedRawHtml()).parse("# Hi <i>you</i>\n\n> [!TIP]\n> Look.\n");
-renderSafe(page, SanitizerPolicy.github, new FragmentContext("body"), github).html;
+let tip = renderSafe(page, SanitizerPolicy.github, new FragmentContext("body"), github).html;
   // "<h1 id=\"hi-you\">Hi <i>you</i></h1>\n<div class=\"markdown-alert markdown-alert-tip\">…"
 
 let open = buildHtml(parseMarkdownWithHtml("a <b>bold\n\nstill bold</b>"));
-open.html;                                 // "<p>a <b>bold</b></p><b>\n</b><p><b>still bold</b></p>\n"
+let bold = open.html;                      // "<p>a <b>bold</b></p><b>\n</b><p><b>still bold</b></p>\n"
 ```
 
 Since it judges the built tree, not each tag, pieces that only do

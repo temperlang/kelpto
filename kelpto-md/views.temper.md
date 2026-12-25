@@ -1980,7 +1980,7 @@ each `|`, for a table cell.
       assert(added.asWritten == "~~~js\nx\n~~~") { added.asWritten };
       let removed = block.withInfo("") orelse panic();
       assert(removed.asWritten == "Text\n\n```   \nx = 1\n```\n") { removed.asWritten };
-      let bad = do { block.withInfo("a`b"); "accepted" } orelse "bubbled";
+      let bad = do { _ = block.withInfo("a`b"); "accepted" } orelse "bubbled";
       assert(bad == "bubbled") { "a backtick can't follow a backtick fence" };
     }
 
@@ -2046,9 +2046,9 @@ Edits change only their own span: the text before and after it stays.
       assert(atx.headings[0].level == 4) { "reparsed level" };
       let setext = doc.headings[1].withLevel(1) orelse panic();
       assert(setext.asWritten == "> ## Two\n\nSetext\n======\n") { setext.asWritten };
-      let tooDeep = do { doc.headings[1].withLevel(3); "accepted" } orelse "bubbled";
+      let tooDeep = do { _ = doc.headings[1].withLevel(3); "accepted" } orelse "bubbled";
       assert(tooDeep == "bubbled") { "setext headings have two levels" };
-      let bad = do { doc.headings[0].withLevel(7); "accepted" } orelse "bubbled";
+      let bad = do { _ = doc.headings[0].withLevel(7); "accepted" } orelse "bubbled";
       assert(bad == "bubbled") { "levels go to 6" };
       assert(doc.asWritten == text) { "the old document is unchanged" };
     }
@@ -2066,7 +2066,7 @@ Edits change only their own span: the text before and after it stays.
       assert(again.destination.url == "/new path") { again.destination.url };
       let plain = definition.withDestination(new LinkTarget("https://x.test/a(b)")) orelse panic();
       assert(plain.linkReferenceDefinitions[0].destination.url == "https://x.test/a(b)") { plain.asWritten };
-      let bad = do { definition.withDestination(new LinkTarget("a\nb")); "accepted" } orelse "bubbled";
+      let bad = do { _ = definition.withDestination(new LinkTarget("a\nb")); "accepted" } orelse "bubbled";
       assert(bad == "bubbled") { "no line breaks" };
     }
 
@@ -2122,7 +2122,7 @@ Edits change only their own span: the text before and after it stays.
         assert(before == after) { after };
         assert(reparsed.toHtml() == edited.toHtml()) { edited.asWritten };
       }
-      let bad = do { links[3].withDestination(new LinkTarget("/x")); "accepted" } orelse "bubbled";
+      let bad = do { _ = links[3].withDestination(new LinkTarget("/x")); "accepted" } orelse "bubbled";
       assert(bad == "bubbled") { "a reference's destination is its definition's" };
       assert(doc.asWritten == text) { "the old document is unchanged" };
     }

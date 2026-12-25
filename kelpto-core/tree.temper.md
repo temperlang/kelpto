@@ -523,7 +523,7 @@ two insertions at one place, whose order would be unclear.
 
 The root itself: nothing else can change with it.
 
-          pathTo(root.green, target);
+          _ = pathTo(root.green, target);
           if (n > 1) { bubble(); }
           return redRoot(replacement.replacement as GreenNode orelse bubble());
         }
@@ -783,15 +783,15 @@ rebuilt once; the child list is copied once.
       assert((replaceAll(root, none) orelse panic()).asWritten == "abécd") { "no edits" };
       assert(edits[1].apply().asWritten == "AAbécd") { "one edit" };
       let overlap = do {
-        replaceAll(root, [edits[2], new Replacement(inner, new GreenNode(nodeKind, []))]);
+        _ = replaceAll(root, [edits[2], new Replacement(inner, new GreenNode(nodeKind, []))]);
         "accepted"
       } orelse "bubbled";
       assert(overlap == "bubbled") { "a target inside another" };
-      let twice = do { replaceAll(root, [edits[0], edits[0]]); "accepted" } orelse "bubbled";
+      let twice = do { _ = replaceAll(root, [edits[0], edits[0]]); "accepted" } orelse "bubbled";
       assert(twice == "bubbled") { "the same target twice" };
       let other = redRoot(new GreenNode(nodeKind, [new GreenToken(tokenKind, "zz")]));
       let foreign = new Replacement(other.children[0], new GreenToken(tokenKind, "y"));
-      let stranger = do { replaceAll(root, [foreign]); "accepted" } orelse "bubbled";
+      let stranger = do { _ = replaceAll(root, [foreign]); "accepted" } orelse "bubbled";
       assert(stranger == "bubbled") { "a target from another tree" };
     }
 
@@ -815,27 +815,27 @@ rebuilt once; the child list is copied once.
       assert(removed.asWritten == "d") { removed.asWritten };
       let noReplacements: List<Replacement> = [];
       let inside = do {
-        editAll(root, [new Replacement(a, x)], [new Splice(root, 0, 1, none)]);
+        _ = editAll(root, [new Replacement(a, x)], [new Splice(root, 0, 1, none)]);
         "accepted"
       } orelse "bubbled";
       assert(inside == "bubbled") { "a target in a removed range" };
       let deeper = do {
-        editAll(root, [new Replacement(c, x)], [new Splice(root, 1, 2, none)]);
+        _ = editAll(root, [new Replacement(c, x)], [new Splice(root, 1, 2, none)]);
         "accepted"
       } orelse "bubbled";
       assert(deeper == "bubbled") { "a target inside a removed child" };
       let samePlace = do {
-        editAll(root, noReplacements, [new Splice(root, 1, 1, [x]), new Splice(root, 1, 1, [y])]);
+        _ = editAll(root, noReplacements, [new Splice(root, 1, 1, [x]), new Splice(root, 1, 1, [y])]);
         "accepted"
       } orelse "bubbled";
       assert(samePlace == "bubbled") { "two insertions at one place" };
       let crossing = do {
-        editAll(root, noReplacements, [new Splice(root, 0, 2, none), new Splice(root, 1, 3, none)]);
+        _ = editAll(root, noReplacements, [new Splice(root, 0, 2, none), new Splice(root, 1, 3, none)]);
         "accepted"
       } orelse "bubbled";
       assert(crossing == "bubbled") { "ranges sharing a child" };
       let beside = editAll(root, [new Replacement(a, x)], [new Splice(root, 1, 1, [y])]) orelse panic();
       assert(beside.asWritten == "xybécd") { beside.asWritten };
-      let past = do { editAll(root, noReplacements, [new Splice(root, 4, 4, [x])]); "accepted" } orelse "bubbled";
+      let past = do { _ = editAll(root, noReplacements, [new Splice(root, 4, 4, [x])]); "accepted" } orelse "bubbled";
       assert(past == "bubbled") { "past the end" };
     }

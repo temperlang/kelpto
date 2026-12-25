@@ -408,7 +408,7 @@ document; and for block edits that can't sit as asked (see
       assert(edited.asWritten == expected) { edited.asWritten };
       assert(doc.asWritten == text) { "the old document is unchanged" };
       assert(edited.footnoteReferences[0].definition?.label == "m") { "references follow" };
-      let again = do { editor.setText(headings[0], "x"); editor.toDocument(); "accepted" } orelse "bubbled";
+      let again = do { editor.setText(headings[0], "x"); _ = editor.toDocument(); "accepted" } orelse "bubbled";
       assert(again == "bubbled") { "setText and setLevel on one heading overlap" };
       let wrong = do { editor.setText(doc.links[0], "x"); "accepted" } orelse "bubbled";
       assert(wrong == "bubbled") { "a link has no setText" };
@@ -417,7 +417,7 @@ document; and for block edits that can't sit as asked (see
       assert(foreign == "accepted") { "setLevel alone can't tell" };
       let mixed = other.editor();
       mixed.setLevel(headings[1], 1) orelse panic();
-      let caught = do { mixed.toDocument(); "accepted" } orelse "bubbled";
+      let caught = do { _ = mixed.toDocument(); "accepted" } orelse "bubbled";
       assert(caught == "bubbled") { "toDocument checks views come from its document" };
       assert((doc.editor().toDocument() orelse panic()).asWritten == text) { "no edits" };
     }
