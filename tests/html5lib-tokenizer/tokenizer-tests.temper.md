@@ -55,7 +55,7 @@ writes them.
               inText = false;
             }
             out.add(tokenString(child));
-          }
+          },
         }
       }
       if (inText) { out.add("Character${fieldSeparator}${chars.toString()}"); }

@@ -216,7 +216,7 @@ as `&amp;`, decoded, and line endings as `\n`.
                 out.append("\u{FFFD}");
               }
             },
-            else -> do {}
+            else -> do {},
           }
         }
         out.toString()

@@ -724,7 +724,7 @@ and code spans, joined.
             result.set(result.length - 1, new CodePiece("${last.code}${piece.code}"));
             return;
           },
-          else -> do {}
+          else -> do {},
         }
       }
       result.add(piece);
@@ -817,7 +817,7 @@ after the last, or 0.
               lineStart = true;
             } else {
               out.append(" ");
-            }
+            },
           }
         }
       }
