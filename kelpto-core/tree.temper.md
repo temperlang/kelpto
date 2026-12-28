@@ -131,8 +131,8 @@ thousands of nested block quotes can't overflow the call stack.
               is GreenNode -> do {
                 nodes.add(child);
                 nexts.add(0);
-              };
-              else -> child.writeTo(out);
+              },
+              else -> child.writeTo(out),
             }
           } else {
             nodes.removeLast();
@@ -296,8 +296,8 @@ and too wide to share.
 
     let tokenOrNone(element: GreenElement): GreenToken {
       when (element) {
-        is GreenToken -> element;
-        else -> noToken;
+        is GreenToken -> element,
+        else -> noToken,
       }
     }
 
@@ -368,8 +368,8 @@ Views of the children, with their offsets.
         for (var i = 0; i < kids.length; i += 1) {
           let kid = kids[i];
           when (kid) {
-            is GreenNode -> result.add(new RedNode(kid, this, at, i));
-            is GreenToken -> result.add(new RedToken(kid, this, at, i));
+            is GreenNode -> result.add(new RedNode(kid, this, at, i)),
+            is GreenToken -> result.add(new RedToken(kid, this, at, i)),
           }
           at += kid.width;
         }
@@ -403,8 +403,8 @@ The first child of `kind`, node or token, or null.
           let kid = kids[i];
           if (kid.kind.id == kind.id) {
             return when (kid) {
-              is GreenNode -> new RedNode(kid, this, at, i);
-              is GreenToken -> new RedToken(kid, this, at, i);
+              is GreenNode -> new RedNode(kid, this, at, i),
+              is GreenToken -> new RedToken(kid, this, at, i),
             };
           }
           at += kid.width;
@@ -569,8 +569,8 @@ The child indices from the root down to `target`, checked against
       let reversed = new ListBuilder<Int>();
       let greens = new ListBuilder<GreenElement>();
       greens.add(when (target) {
-        is RedNode -> target.green;
-        is RedToken -> target.green;
+        is RedNode -> target.green,
+        is RedToken -> target.green,
       });
       var up: RedElement = target;
       var parent = target.parent;
@@ -727,8 +727,8 @@ rebuilt once; the child list is copied once.
       for (var i = 0; i < kids.length; i += 1) {
         let kid = kids[i];
         kinds.add(when (kid) {
-          is GreenNode -> "${kid.kind.name}(${kid.children[0].kind.name} ${kid.width.toString()})";
-          is GreenToken -> "${kid.kind.name} ${kid.text}";
+          is GreenNode -> "${kid.kind.name}(${kid.children[0].kind.name} ${kid.width.toString()})",
+          is GreenToken -> "${kid.kind.name} ${kid.text}",
         });
       }
       let expected = "Token *,Node *,Node(Token 1),Token(Token 1),Node(Node 1),Token abcde";

@@ -215,7 +215,7 @@ as `&amp;`, decoded, and line endings as `\n`.
               } else if (id == replacedCharKind.id) {
                 out.append("\u{FFFD}");
               }
-            }
+            },
             else -> do {}
           }
         }

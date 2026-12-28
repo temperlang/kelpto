@@ -350,19 +350,19 @@ Plain text from `pending` to `at` becomes an item.
         while (i < end) {
           let c = text[i];
           let next = when (c) {
-            char'\\' -> backslash(i);
-            char'\n' -> lineBreak(i);
-            char'`' -> backticks(i);
-            char'<' -> angleBracket(i);
-            char'&' -> ampersand(i);
-            char'*', char'_' -> delimiterRun(i, c);
-            char'[' -> openBracket(i, text.next(i), false);
-            char'!' -> bang(i);
-            char']' -> closeBracket(i);
-            char'~' -> if (strikethrough) { tildeRun(i) } else { text.next(i) };
-            char':' -> if (autolinks) { urlAutolink(i) } else { text.next(i) };
-            char'w' -> if (autolinks) { wwwAutolink(i) } else { text.next(i) };
-            else -> text.next(i);
+            char'\\' -> backslash(i),
+            char'\n' -> lineBreak(i),
+            char'`' -> backticks(i),
+            char'<' -> angleBracket(i),
+            char'&' -> ampersand(i),
+            char'*' or char'_' -> delimiterRun(i, c),
+            char'[' -> openBracket(i, text.next(i), false),
+            char'!' -> bang(i),
+            char']' -> closeBracket(i),
+            char'~' -> if (strikethrough) { tildeRun(i) } else { text.next(i) },
+            char':' -> if (autolinks) { urlAutolink(i) } else { text.next(i) },
+            char'w' -> if (autolinks) { wwwAutolink(i) } else { text.next(i) },
+            else -> text.next(i),
           };
           i = next;
         }

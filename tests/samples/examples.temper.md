@@ -24,11 +24,11 @@ reference link's from its definition).
       for (var i = 0; i < all.length; i += 1) {
         let view = all[i];
         when (view) {
-          is Heading -> toc.add("${view.level.toString()} ${view.text}");
-          is Link -> destinations.add(view.destination?.url ?? "(undefined)");
-          is Image -> destinations.add(view.destination?.url ?? "(undefined)");
-          is Autolink -> destinations.add(view.destination.url);
-          else -> do {};
+          is Heading -> toc.add("${view.level.toString()} ${view.text}"),
+          is Link -> destinations.add(view.destination?.url ?? "(undefined)"),
+          is Image -> destinations.add(view.destination?.url ?? "(undefined)"),
+          is Autolink -> destinations.add(view.destination.url),
+          else -> do {},
         }
       }
       new Scraped(toc.toList(), destinations.toList())
@@ -56,11 +56,11 @@ it only joins, without removing dot segments.
         let view = all[i];
         if (isEdited(view)) {
           when (view) {
-            is Heading -> editor.setLevel(view, view.level + 1);
-            is Link -> editor.setDestination(view, new LinkTarget(resolve(base, view.destination?.url ?? "")));
-            is Image -> editor.setDestination(view, new LinkTarget(resolve(base, view.destination?.url ?? "")));
-            is LinkReferenceDefinition -> editor.setDestination(view, new LinkTarget(resolve(base, view.destination.url)));
-            else -> do {};
+            is Heading -> editor.setLevel(view, view.level + 1),
+            is Link -> editor.setDestination(view, new LinkTarget(resolve(base, view.destination?.url ?? ""))),
+            is Image -> editor.setDestination(view, new LinkTarget(resolve(base, view.destination?.url ?? ""))),
+            is LinkReferenceDefinition -> editor.setDestination(view, new LinkTarget(resolve(base, view.destination.url))),
+            else -> do {},
           }
         }
       }
@@ -69,11 +69,11 @@ it only joins, without removing dot segments.
 
     let isEdited(view: MarkdownNode): Boolean {
       when (view) {
-        is Heading -> view.level < 6 && !(view.style == "setext" && view.level == 2);
-        is Link -> view.style == "inline" && isRelative(view.destination?.url ?? "");
-        is Image -> view.style == "inline" && isRelative(view.destination?.url ?? "");
-        is LinkReferenceDefinition -> isRelative(view.destination.url);
-        else -> false;
+        is Heading -> view.level < 6 && !(view.style == "setext" && view.level == 2),
+        is Link -> view.style == "inline" && isRelative(view.destination?.url ?? ""),
+        is Image -> view.style == "inline" && isRelative(view.destination?.url ?? ""),
+        is LinkReferenceDefinition -> isRelative(view.destination.url),
+        else -> false,
       }
     }
 
@@ -177,26 +177,26 @@ What's wrong with view `a` becoming `b`, or the empty string.
           let h = b as Heading orelse panic();
           let level = if (edited) { a.level + 1 } else { a.level };
           if (h.level != level || h.text != a.text) { return "heading"; }
-        };
+        },
         is Link -> do {
           let l = b as Link orelse panic();
           if (l.text != a.text || l.title != a.title || l.destination?.url != expected(a.destination?.url, base)) {
             return "link";
           }
-        };
+        },
         is Image -> do {
           let l = b as Image orelse panic();
           if (l.alt != a.alt || l.title != a.title || l.destination?.url != expected(a.destination?.url, base)) {
             return "image";
           }
-        };
+        },
         is LinkReferenceDefinition -> do {
           let d = b as LinkReferenceDefinition orelse panic();
           if (d.label != a.label || d.title != a.title || d.destination.url != expected(a.destination.url, base)) {
             return "definition";
           }
-        };
-        else -> if (!edited && !isInEdited(a) && a.asWritten != b.asWritten) { return "text"; };
+        },
+        else -> if (!edited && !isInEdited(a) && a.asWritten != b.asWritten) { return "text"; },
       }
       ""
     }

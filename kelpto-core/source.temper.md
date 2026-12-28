@@ -41,11 +41,11 @@ values.
       while (text.hasIndex(i)) {
         let c = text[i];
         let replacement = when (c) {
-          char'&' -> "&amp;";
-          char'<' -> "&lt;";
-          char'>' -> "&gt;";
-          char'"' -> "&quot;";
-          else -> "";
+          char'&' -> "&amp;",
+          char'<' -> "&lt;",
+          char'>' -> "&gt;",
+          char'"' -> "&quot;",
+          else -> "",
         };
         let next = text.next(i);
         if (!replacement.isEmpty) {

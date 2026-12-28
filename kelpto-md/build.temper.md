@@ -553,12 +553,12 @@ headings, which are one line, and none at a paragraph's end.
       for (var i = 0; i < pieces.length; i += 1) {
         let piece = pieces[i];
         when (piece) {
-          is BreakPiece -> result.add(new TextPiece(" "));
-          is DelimitedPiece -> result.add(new DelimitedPiece(piece.strong, breaksAsSpaces(piece.content)));
+          is BreakPiece -> result.add(new TextPiece(" ")),
+          is DelimitedPiece -> result.add(new DelimitedPiece(piece.strong, breaksAsSpaces(piece.content))),
           is LinkPiece -> result.add(
             new LinkPiece(piece.image, breaksAsSpaces(piece.content), piece.target, piece.title),
-          );
-          else -> result.add(piece);
+          ),
+          else -> result.add(piece),
         }
       }
       result.toList()
@@ -570,9 +570,9 @@ Whether emphasis holds emphasis, at any depth.
       for (var i = 0; i < pieces.length; i += 1) {
         let piece = pieces[i];
         when (piece) {
-          is DelimitedPiece -> if (depth > 0 || nestsEmphasis(piece.content, depth + 1)) { return true; };
-          is LinkPiece -> if (nestsEmphasis(piece.content, depth)) { return true; };
-          else -> do {};
+          is DelimitedPiece -> if (depth > 0 || nestsEmphasis(piece.content, depth + 1)) { return true; },
+          is LinkPiece -> if (nestsEmphasis(piece.content, depth)) { return true; },
+          else -> do {},
         }
       }
       false
@@ -592,9 +592,9 @@ character references don't split it, and markup around the rest.
       let block = blocks[0];
       let out = new StringBuilder();
       when (block) {
-        is Heading -> shapeOfViews(block.children, out);
-        is Paragraph -> shapeOfViews(block.children, out);
-        else -> out.append("?");
+        is Heading -> shapeOfViews(block.children, out),
+        is Paragraph -> shapeOfViews(block.children, out),
+        else -> out.append("?"),
       }
       joinedText(out.toString())
     }
@@ -603,27 +603,27 @@ character references don't split it, and markup around the rest.
       for (var i = 0; i < children.length; i += 1) {
         let child = children[i];
         when (child) {
-          is Text -> out.append("{${child.text}}");
-          is CharacterReference -> out.append("{${child.value}}");
-          is CodeSpan -> out.append("`${child.code}`");
-          is HardBreak -> out.append("/");
+          is Text -> out.append("{${child.text}}"),
+          is CharacterReference -> out.append("{${child.value}}"),
+          is CodeSpan -> out.append("`${child.code}`"),
+          is HardBreak -> out.append("/"),
           is Emphasis -> do {
             out.append("e(");
             shapeOfViews(child.children, out);
             out.append(")");
-          };
+          },
           is Strong -> do {
             out.append("s(");
             shapeOfViews(child.children, out);
             out.append(")");
-          };
+          },
           is Link -> do {
             out.append("l(");
             shapeOfViews(paragraphChildrenOf(child.node), out);
             out.append(")<${child.destination?.url ?? "-"}|${child.title ?? "-"}>");
-          };
-          is Image -> out.append("i(${child.alt})<${child.destination?.url ?? "-"}|${child.title ?? "-"}>");
-          else -> out.append("?${child.asWritten}?");
+          },
+          is Image -> out.append("i(${child.alt})<${child.destination?.url ?? "-"}|${child.title ?? "-"}>"),
+          else -> out.append("?${child.asWritten}?"),
         }
       }
     }
@@ -638,14 +638,14 @@ character references don't split it, and markup around the rest.
       for (var i = 0; i < pieces.length; i += 1) {
         let piece = pieces[i];
         when (piece) {
-          is TextPiece -> out.append("{${piece.text}}");
-          is CodePiece -> out.append("`${piece.code}`");
-          is BreakPiece -> out.append("/");
+          is TextPiece -> out.append("{${piece.text}}"),
+          is CodePiece -> out.append("`${piece.code}`"),
+          is BreakPiece -> out.append("/"),
           is DelimitedPiece -> do {
             out.append(if (piece.strong) { "s(" } else { "e(" });
             addShapeOfPieces(piece.content, out);
             out.append(")");
-          };
+          },
           is LinkPiece -> do {
             let url = encodedLines(piece.target.url);
             let title = if (piece.title == null) { "-" } else { spacedLines(piece.title ?? "") };
@@ -661,8 +661,8 @@ character references don't split it, and markup around the rest.
               addShapeOfPieces(piece.content, out);
               out.append(")<${url}|${title}>");
             }
-          };
-          else -> do {};
+          },
+          else -> do {},
         }
       }
     }
@@ -697,7 +697,7 @@ and code spans, joined.
             while (end > 0 && inner[end - 1] is BreakPiece) { end -= 1; }
             if (end > 0) { addPiece(result, new DelimitedPiece(piece.strong, inner.slice(0, end))); }
             for (var k = end; k < inner.length; k += 1) { result.add(inner[k]); }
-          };
+          },
           is LinkPiece -> do {
             let inner = normalizedPieces(piece.content, true);
             if (inLink && !piece.image) {
@@ -705,8 +705,8 @@ and code spans, joined.
             } else {
               result.add(new LinkPiece(piece.image, inner, piece.target, piece.title));
             }
-          };
-          else -> addPiece(result, piece);
+          },
+          else -> addPiece(result, piece),
         }
       }
       result.toList()
@@ -719,11 +719,11 @@ and code spans, joined.
           is TextPiece -> if (last is TextPiece) {
             result.set(result.length - 1, new TextPiece("${last.text}${piece.text}"));
             return;
-          };
+          },
           is CodePiece -> if (last is CodePiece) {
             result.set(result.length - 1, new CodePiece("${last.code}${piece.code}"));
             return;
-          };
+          },
           else -> do {}
         }
       }
@@ -779,8 +779,8 @@ after the last, or 0.
               after is DelimitedPiece,
               isLinkNotImage(after),
               i == n - 1 && level == blockLevel && context == headingContext,
-            );
-            is CodePiece -> writeCode(piece.code);
+            ),
+            is CodePiece -> writeCode(piece.code),
             is DelimitedPiece -> do {
               let c = runs[i];
               let length = if (piece.strong) { 2 } else { 1 };
@@ -793,7 +793,7 @@ after the last, or 0.
               writeSequence(piece.content, emphasisLevel, c);
               open.removeLast();
               out.append(mark);
-            };
+            },
             is LinkPiece -> do {
               if (piece.image) { out.append("!"); }
               out.append("[");
@@ -811,7 +811,7 @@ after the last, or 0.
                 out.append("\"");
               }
               out.append(")");
-            };
+            },
             is BreakPiece -> if (context == paragraphContext) {
               out.append("\\\n");
               lineStart = true;
@@ -977,8 +977,8 @@ make an image), and `headingEnd` (where `#`s would close the heading).
 
     let isLinkNotImage(piece: InlinePiece?): Boolean {
       when (piece) {
-        is LinkPiece -> !piece.image;
-        else -> false;
+        is LinkPiece -> !piece.image,
+        else -> false,
       }
     }
 
@@ -1209,17 +1209,17 @@ retries but can't always avoid (see the README).
       for (var i = 0; i < n; i += 1) {
         let kind = random.below(if (depth < 3) { 10 } else { 4 });
         inlines = when (kind) {
-          0, 1 -> inlines.text(randomText(random));
-          2 -> inlines.code(randomText(random));
-          3 -> inlines.lineBreak();
-          4, 5 -> if (inEmphasis) { inlines } else {
+          0 or 1 -> inlines.text(randomText(random)),
+          2 -> inlines.code(randomText(random)),
+          3 -> inlines.lineBreak(),
+          4 or 5 -> if (inEmphasis) { inlines } else {
             inlines.emphasis(randomInlines(random, depth + 1, true, inStrong))
-          };
-          6, 7 -> if (inStrong) { inlines } else {
+          },
+          6 or 7 -> if (inStrong) { inlines } else {
             inlines.strong(randomInlines(random, depth + 1, inEmphasis, true))
-          };
-          8 -> inlines.link(randomInlines(random, depth + 1, inEmphasis, inStrong), new LinkTarget(randomText(random)));
-          else -> inlines.image(randomText(random), new LinkTarget(randomText(random)), randomText(random));
+          },
+          8 -> inlines.link(randomInlines(random, depth + 1, inEmphasis, inStrong), new LinkTarget(randomText(random))),
+          else -> inlines.image(randomText(random), new LinkTarget(randomText(random)), randomText(random)),
         };
       }
       inlines

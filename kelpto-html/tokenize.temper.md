@@ -764,7 +764,7 @@ data state is skipped unread.
                 }
                 checkedTo = i;
               }
-            }
+            },
             tagNameState -> do {
               if (isAsciiWhitespace(c)) {
                 seg(tagNameKind, i);
@@ -796,7 +796,7 @@ data state is skipped unread.
                 }
                 checkedTo = i;
               }
-            }
+            },
             beforeAttributeNameState -> do {
               if (isAsciiWhitespace(c)) {
                 i = text.next(i);
@@ -809,7 +809,7 @@ data state is skipped unread.
                 if (c == char'=') { i = text.next(i); }
                 state = attributeNameState;
               }
-            }
+            },
             attributeNameState -> do {
               if (isAsciiWhitespace(c) || c == char'/' || c == char'>' || c == -1) {
                 endAttributeName(attributeStart, i);
@@ -837,7 +837,7 @@ data state is skipped unread.
                 }
                 checkedTo = i;
               }
-            }
+            },
             afterAttributeNameState -> do {
               if (isAsciiWhitespace(c)) {
                 i = text.next(i);
@@ -865,7 +865,7 @@ data state is skipped unread.
                 attributeStart = i;
                 state = attributeNameState;
               }
-            }
+            },
             beforeAttributeValueState -> do {
               if (isAsciiWhitespace(c)) {
                 i = text.next(i);
@@ -884,7 +884,7 @@ data state is skipped unread.
                 seg(htmlWhitespaceKind, i);
                 state = attributeValueUnquotedState;
               }
-            }
+            },
             attributeValueQuotedState -> do {
               if (c == quote) {
                 i = text.next(i);
@@ -915,7 +915,7 @@ data state is skipped unread.
                 }
                 checkedTo = i;
               }
-            }
+            },
             afterAttributeValueQuotedState -> do {
               if (isAsciiWhitespace(c)) {
                 state = beforeAttributeNameState;
@@ -933,7 +933,7 @@ data state is skipped unread.
                 error("missing-whitespace-between-attributes", i);
                 state = beforeAttributeNameState;
               }
-            }
+            },
             attributeValueUnquotedState -> do {
               if (isAsciiWhitespace(c)) {
                 seg(attributeValueKind, i);
@@ -958,7 +958,7 @@ data state is skipped unread.
                 }
                 i = text.next(i);
               }
-            }
+            },
             tagOpenState -> do {
               if (isAsciiAlpha(c)) {
                 beginTag(markupStart, false);
@@ -981,7 +981,7 @@ data state is skipped unread.
                 error("invalid-first-character-of-tag-name", i);
                 state = dataState;
               }
-            }
+            },
             endTagOpenState -> do {
               if (isAsciiAlpha(c)) {
                 beginTag(markupStart, true);
@@ -1006,7 +1006,7 @@ data state is skipped unread.
                 seg(commentOpenKind, i);
                 state = bogusCommentState;
               }
-            }
+            },
             selfClosingStartTagState -> do {
               if (c == char'>') {
                 seg(selfClosingKind, i);
@@ -1021,8 +1021,8 @@ data state is skipped unread.
                 seg(unknownKind, i);
                 state = beforeAttributeNameState;
               }
-            }
-            rcdataState, rawtextState -> do {
+            },
+            rcdataState or rawtextState -> do {
               if (c == char'<') {
                 let nameStop = appropriateEndTag(i);
                 if (nameStop == i) {
@@ -1053,7 +1053,7 @@ data state is skipped unread.
                 }
                 checkedTo = i;
               }
-            }
+            },
             commentState -> do {
               if (c == char'<') {
                 i = text.next(i);
@@ -1077,7 +1077,7 @@ data state is skipped unread.
                 }
                 checkedTo = i;
               }
-            }
+            },
             markupDeclarationOpenState -> do {
               let dashes = wordEnd(i, "--");
               let doctype = wordEnd(i, "doctype");
@@ -1115,7 +1115,7 @@ data state is skipped unread.
                   state = bogusCommentState;
                 }
               }
-            }
+            },
             bogusCommentState -> do {
               if (c == char'>') {
                 let after = text.next(i);
@@ -1136,7 +1136,7 @@ data state is skipped unread.
                 }
                 checkedTo = i;
               }
-            }
+            },
             commentStartState -> do {
               if (c == char'-') {
                 closeStart = i;
@@ -1151,7 +1151,7 @@ data state is skipped unread.
               } else {
                 state = commentState;
               }
-            }
+            },
             commentStartDashState -> do {
               if (c == char'-') {
                 i = text.next(i);
@@ -1169,7 +1169,7 @@ data state is skipped unread.
               } else {
                 state = commentState;
               }
-            }
+            },
             commentLessThanSignState -> do {
               if (c == char'!') {
                 i = text.next(i);
@@ -1179,7 +1179,7 @@ data state is skipped unread.
               } else {
                 state = commentState;
               }
-            }
+            },
             commentLessThanSignBangState -> do {
               if (c == char'-') {
                 closeStart = i;
@@ -1188,7 +1188,7 @@ data state is skipped unread.
               } else {
                 state = commentState;
               }
-            }
+            },
             commentLessThanSignBangDashState -> do {
               if (c == char'-') {
                 i = text.next(i);
@@ -1196,11 +1196,11 @@ data state is skipped unread.
               } else {
                 state = commentEndDashState;
               }
-            }
+            },
             commentLessThanSignBangDashDashState -> do {
               if (c != char'>' && c != -1) { error("nested-comment", i); }
               state = commentEndState;
-            }
+            },
             commentEndDashState -> do {
               if (c == char'-') {
                 i = text.next(i);
@@ -1212,7 +1212,7 @@ data state is skipped unread.
               } else {
                 state = commentState;
               }
-            }
+            },
             commentEndState -> do {
               if (c == char'>') {
                 let after = text.next(i);
@@ -1232,7 +1232,7 @@ data state is skipped unread.
               } else {
                 state = commentState;
               }
-            }
+            },
             commentEndBangState -> do {
               if (c == char'-') {
                 closeStart = i;
@@ -1251,7 +1251,7 @@ data state is skipped unread.
               } else {
                 state = commentState;
               }
-            }
+            },
             scriptDataState -> do {
               if (c == char'<') {
                 let nameStop = appropriateEndTag(i);
@@ -1285,7 +1285,7 @@ data state is skipped unread.
                 }
                 checkedTo = i;
               }
-            }
+            },
             scriptEscapeStartState -> do {
               if (c == char'-') {
                 i = text.next(i);
@@ -1293,7 +1293,7 @@ data state is skipped unread.
               } else {
                 state = scriptDataState;
               }
-            }
+            },
             scriptEscapeStartDashState -> do {
               if (c == char'-') {
                 i = text.next(i);
@@ -1301,9 +1301,9 @@ data state is skipped unread.
               } else {
                 state = scriptDataState;
               }
-            }
-            scriptEscapedState, scriptEscapedDashState, scriptEscapedDashDashState,
-            scriptDoubleEscapedState, scriptDoubleEscapedDashState,
+            },
+            scriptEscapedState or scriptEscapedDashState or scriptEscapedDashDashState or
+            scriptDoubleEscapedState or scriptDoubleEscapedDashState or
             scriptDoubleEscapedDashDashState -> do {
               let doubled = state >= scriptDoubleEscapedState;
               if (c == char'-') {
@@ -1367,7 +1367,7 @@ data state is skipped unread.
                 }
                 checkedTo = i;
               }
-            }
+            },
             plaintextState -> do {
               if (c == 0) {
                 error("unexpected-null-character", i);
@@ -1386,7 +1386,7 @@ data state is skipped unread.
                 }
                 checkedTo = i;
               }
-            }
+            },
             doctypeState -> do {
               if (isAsciiWhitespace(c) || c == char'>') {
                 state = beforeDoctypeNameState;
@@ -1398,7 +1398,7 @@ data state is skipped unread.
                 error("missing-whitespace-before-doctype-name", i);
                 state = beforeDoctypeNameState;
               }
-            }
+            },
             beforeDoctypeNameState -> do {
               if (isAsciiWhitespace(c)) {
                 i = text.next(i);
@@ -1415,7 +1415,7 @@ data state is skipped unread.
                 seg(htmlWhitespaceKind, i);
                 state = doctypeNameState;
               }
-            }
+            },
             doctypeNameState -> do {
               if (isAsciiWhitespace(c)) {
                 seg(doctypeNameKind, i);
@@ -1434,7 +1434,7 @@ data state is skipped unread.
                 if (c == 0) { error("unexpected-null-character", i); }
                 i = text.next(i);
               }
-            }
+            },
             afterDoctypeNameState -> do {
               if (isAsciiWhitespace(c)) {
                 i = text.next(i);
@@ -1464,9 +1464,9 @@ data state is skipped unread.
                   state = bogusDoctypeState;
                 }
               }
-            }
-            afterDoctypePublicKeywordState, beforeDoctypePublicIdState,
-            afterDoctypeSystemKeywordState, beforeDoctypeSystemIdState -> do {
+            },
+            afterDoctypePublicKeywordState or beforeDoctypePublicIdState or
+            afterDoctypeSystemKeywordState or beforeDoctypeSystemIdState -> do {
               let isPublic = state == afterDoctypePublicKeywordState || state == beforeDoctypePublicIdState;
               let afterKeyword = state == afterDoctypePublicKeywordState || state == afterDoctypeSystemKeywordState;
               if (isAsciiWhitespace(c)) {
@@ -1501,8 +1501,8 @@ data state is skipped unread.
                 quirks = true;
                 state = bogusDoctypeState;
               }
-            }
-            doctypePublicIdState, doctypeSystemIdState -> do {
+            },
+            doctypePublicIdState or doctypeSystemIdState -> do {
               let isPublic = state == doctypePublicIdState;
               let kind = if (isPublic) { publicIdKind } else { systemIdKind };
               if (c == quote) {
@@ -1524,8 +1524,8 @@ data state is skipped unread.
                 if (c == 0) { error("unexpected-null-character", i); }
                 i = text.next(i);
               }
-            }
-            afterDoctypePublicIdState, betweenDoctypeIdsState -> do {
+            },
+            afterDoctypePublicIdState or betweenDoctypeIdsState -> do {
               let between = state == betweenDoctypeIdsState;
               if (isAsciiWhitespace(c)) {
                 i = text.next(i);
@@ -1552,7 +1552,7 @@ data state is skipped unread.
                 quirks = true;
                 state = bogusDoctypeState;
               }
-            }
+            },
             afterDoctypeSystemIdState -> do {
               if (isAsciiWhitespace(c)) {
                 i = text.next(i);
@@ -1569,7 +1569,7 @@ data state is skipped unread.
                 seg(htmlWhitespaceKind, i);
                 state = bogusDoctypeState;
               }
-            }
+            },
             bogusDoctypeState -> do {
               if (c == char'>') {
                 finishDoctype(unknownKind, i, quirks);
@@ -1582,7 +1582,7 @@ data state is skipped unread.
                 if (c == 0) { error("unexpected-null-character", i); }
                 i = text.next(i);
               }
-            }
+            },
             cdataSectionState -> do {
               if (c == char']') {
                 closeStart = i;
@@ -1602,7 +1602,7 @@ data state is skipped unread.
                 }
                 checkedTo = i;
               }
-            }
+            },
             cdataSectionBracketState -> do {
               if (c == char']') {
                 i = text.next(i);
@@ -1610,7 +1610,7 @@ data state is skipped unread.
               } else {
                 state = cdataSectionState;
               }
-            }
+            },
             cdataSectionEndState -> do {
               if (c == char']') {
                 closeStart = text.next(closeStart);
@@ -1622,7 +1622,7 @@ data state is skipped unread.
               } else {
                 state = cdataSectionState;
               }
-            }
+            },
             piOpenState -> do {
               if (isAsciiAlpha(c) || c == char'_') {
                 nameStart = i;
@@ -1640,7 +1640,7 @@ data state is skipped unread.
                 seg(commentOpenKind, text.prev(i));
                 state = bogusCommentState;
               }
-            }
+            },
             piTargetState -> do {
               if (isAsciiWhitespace(c) || c == char'?' || c == char'>') {
                 beginMarkup(markupStart);
@@ -1670,7 +1670,7 @@ data state is skipped unread.
                 seg(commentOpenKind, text.prev(nameStart));
                 state = bogusCommentState;
               }
-            }
+            },
             afterPiTargetState -> do {
               if (isAsciiWhitespace(c)) {
                 i = text.next(i);
@@ -1678,8 +1678,8 @@ data state is skipped unread.
                 seg(htmlWhitespaceKind, i);
                 state = piDataState;
               }
-            }
-            piDataState, piQuestionableState -> do {
+            },
+            piDataState or piQuestionableState -> do {
               if (c == char'>') {
                 seg(piDataKind, if (state == piQuestionableState) { closeStart } else { i });
                 i = text.next(i);
@@ -1708,8 +1708,8 @@ data state is skipped unread.
                 }
                 checkedTo = i;
               }
-            }
-            else -> panic();
+            },
+            else -> panic(),
           }
         }
         deliver();
@@ -1742,8 +1742,8 @@ gives `limit` if there's none before it.
     let firstAt(text: String, target: String, from: StringIndex, limit: StringIndex): StringIndex {
       let found = text.indexOf(target, from);
       when (found) {
-        is StringIndex -> if (found < limit) { found } else { limit };
-        else -> limit;
+        is StringIndex -> if (found < limit) { found } else { limit },
+        else -> limit,
       }
     }
 

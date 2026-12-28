@@ -46,18 +46,18 @@ contents under `content`.
             dump(node.templateContents, depth + 2, out);
           }
           dump(node.children, depth + 1, out);
-        }
-        is BuiltText -> out.add("${pad}\"${node.text}\"");
-        is BuiltComment -> out.add("${pad}<!-- ${node.text} -->");
+        },
+        is BuiltText -> out.add("${pad}\"${node.text}\""),
+        is BuiltComment -> out.add("${pad}<!-- ${node.text} -->"),
         is BuiltDoctype -> do {
           if (node.publicId.isEmpty && node.systemId.isEmpty) {
             out.add("${pad}<!DOCTYPE ${node.name}>");
           } else {
             out.add("${pad}<!DOCTYPE ${node.name} \"${node.publicId}\" \"${node.systemId}\">");
           }
-        }
-        is BuiltProcessingInstruction -> out.add("${pad}<?${node.target} ${node.data}?>");
-        else -> out.add("${pad}?");
+        },
+        is BuiltProcessingInstruction -> out.add("${pad}<?${node.target} ${node.data}?>"),
+        else -> out.add("${pad}?"),
       }
     }
 

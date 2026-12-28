@@ -423,7 +423,7 @@ paragraph, then the other blocks.
             renderInlines(block.children, out);
             out.endTag(tag, block);
             out.newline(block);
-          };
+          },
           is Paragraph -> do {
             if (tight) {
               renderInlines(block.children, out);
@@ -434,7 +434,7 @@ paragraph, then the other blocks.
               out.endTag("p", block);
               out.newline(block);
             }
-          };
+          },
           is CodeBlock -> do {
             let language = block.language;
             out.line(block);
@@ -448,7 +448,7 @@ paragraph, then the other blocks.
             out.endTag("code", block);
             out.endTag("pre", block);
             out.newline(block);
-          };
+          },
           is IndentedCode -> do {
             out.line(block);
             out.startTag("pre", "<pre>", block);
@@ -457,17 +457,17 @@ paragraph, then the other blocks.
             out.endTag("code", block);
             out.endTag("pre", block);
             out.newline(block);
-          };
+          },
           is ThematicBreak -> do {
             out.line(block);
             out.startTag("hr", "<hr />", block);
             out.newline(block);
-          };
+          },
           is HtmlBlock -> do {
             out.line(block);
             out.rawHtml(block, rawHtmlRenderer.renderRawHtml(block), block);
             out.line(block);
-          };
+          },
           is BlockQuote -> do {
             out.line(block);
             out.startTag("blockquote", "<blockquote>", block);
@@ -476,7 +476,7 @@ paragraph, then the other blocks.
             out.line(block);
             out.endTag("blockquote", block);
             out.newline(block);
-          };
+          },
           is ListBlock -> do {
             let start = block.start;
             let tag = if (start == null) { "ul" } else { "ol" };
@@ -509,11 +509,11 @@ paragraph, then the other blocks.
             out.line(block);
             out.endTag(tag, block);
             out.newline(block);
-          };
-          is Table -> renderTable(block, out);
-          is FootnoteDefinition -> do {};
-          is LinkReferenceDefinition -> do {};
-          is BlankLine -> do {};
+          },
+          is Table -> renderTable(block, out),
+          is FootnoteDefinition -> do {},
+          is LinkReferenceDefinition -> do {},
+          is BlankLine -> do {},
         }
       }
 
@@ -595,39 +595,39 @@ Cells the row doesn't have are filled in empty, from the row.
 
       private renderInline(inline: MarkdownNode, out: HtmlOut): Void {
         when (inline) {
-          is Text -> out.characters(inline.text, inline);
+          is Text -> out.characters(inline.text, inline),
           is CodeSpan -> do {
             out.startTag("code", "<code>", inline);
             out.characters(inline.code, inline);
             out.endTag("code", inline);
-          };
-          is RawHtml -> out.rawHtml(inline, rawHtmlRenderer.renderRawHtml(inline), inline);
-          is CharacterReference -> out.characters(inline.value, inline);
-          is FootnoteReference -> renderFootnoteReference(inline, out);
+          },
+          is RawHtml -> out.rawHtml(inline, rawHtmlRenderer.renderRawHtml(inline), inline),
+          is CharacterReference -> out.characters(inline.value, inline),
+          is FootnoteReference -> renderFootnoteReference(inline, out),
           is HardBreak -> do {
             out.startTag("br", "<br />", inline);
             out.newline(inline);
-          };
+          },
           is Emphasis -> do {
             out.startTag("em", "<em>", inline);
             renderInlines(inline.children, out);
             out.endTag("em", inline);
-          };
+          },
           is Strong -> do {
             out.startTag("strong", "<strong>", inline);
             if (out.gfm) { renderInStrong(inline.children, out); } else { renderInlines(inline.children, out); }
             out.endTag("strong", inline);
-          };
+          },
           is Strikethrough -> do {
             out.startTag("del", "<del>", inline);
             renderInlines(inline.children, out);
             out.endTag("del", inline);
-          };
+          },
           is Autolink -> do {
             out.startTag("a", "<a href=\"${escapeHref(inline.destination.url)}\">", inline);
             out.characters(inline.text, inline);
             out.endTag("a", inline);
-          };
+          },
           is Link -> do {
             let target = linkDestinationOf(inline.node, out.definitions);
             if (target == null) {
@@ -639,7 +639,7 @@ Cells the row doesn't have are filled in empty, from the row.
               for (var i = 0; i < kids.length; i += 1) { renderInline(kids[i], out); }
               out.endTag("a", inline);
             }
-          };
+          },
           is Image -> do {
             let target = linkDestinationOf(inline.node, out.definitions);
             if (target == null) {
@@ -652,8 +652,8 @@ Cells the row doesn't have are filled in empty, from the row.
                 "img", "<img src=\"${escapeHref(target.url)}\" alt=\"${escapeHtml(alt.toString())}\"${title} />", inline,
               );
             }
-          };
-          else -> do {};
+          },
+          else -> do {},
         }
       }
 
@@ -740,19 +740,19 @@ writes as text, without tags, so without raw HTML's tags or images'
       for (var i = 0; i < inlines.length; i += 1) {
         let inline = inlines[i];
         when (inline) {
-          is Text -> out.append(inline.text);
-          is CodeSpan -> out.append(inline.code);
-          is CharacterReference -> out.append(inline.value);
-          is Autolink -> out.append(inline.text);
-          is Emphasis -> addHeadingText(inline.children, out, footnotes);
-          is Strong -> addHeadingText(inline.children, out, footnotes);
-          is Strikethrough -> addHeadingText(inline.children, out, footnotes);
-          is Link -> addHeadingText(paragraphChildrenOf(inline.node), out, footnotes);
+          is Text -> out.append(inline.text),
+          is CodeSpan -> out.append(inline.code),
+          is CharacterReference -> out.append(inline.value),
+          is Autolink -> out.append(inline.text),
+          is Emphasis -> addHeadingText(inline.children, out, footnotes),
+          is Strong -> addHeadingText(inline.children, out, footnotes),
+          is Strikethrough -> addHeadingText(inline.children, out, footnotes),
+          is Link -> addHeadingText(paragraphChildrenOf(inline.node), out, footnotes),
           is FootnoteReference -> do {
             let number = footnotes?.numberAt(inline.node.offset) ?? 0;
             out.append(if (number > 0) { number.toString() } else { "[^${inline.label}]" });
-          };
-          else -> do {};
+          },
+          else -> do {},
         }
       }
     }
@@ -886,20 +886,20 @@ it has no definition; then it's its text.
       for (var i = 0; i < inlines.length; i += 1) {
         let inline = inlines[i];
         when (inline) {
-          is Text -> out.append(lineBreaksAsSpaces(inline.text));
-          is CodeSpan -> out.append(inline.code);
-          is RawHtml -> out.append(inline.html);
-          is CharacterReference -> out.append(inline.value);
-          is HardBreak -> out.append(" ");
-          is Autolink -> out.append(inline.text);
-          is Emphasis -> addAltText(inline.children, out, footnotes);
-          is Strong -> addAltText(inline.children, out, footnotes);
-          is Strikethrough -> addAltText(inline.children, out, footnotes);
-          is Image -> addAltText(inline.children, out, footnotes);
-          is Link -> addAltText(paragraphChildrenOf(inline.node), out, footnotes);
+          is Text -> out.append(lineBreaksAsSpaces(inline.text)),
+          is CodeSpan -> out.append(inline.code),
+          is RawHtml -> out.append(inline.html),
+          is CharacterReference -> out.append(inline.value),
+          is HardBreak -> out.append(" "),
+          is Autolink -> out.append(inline.text),
+          is Emphasis -> addAltText(inline.children, out, footnotes),
+          is Strong -> addAltText(inline.children, out, footnotes),
+          is Strikethrough -> addAltText(inline.children, out, footnotes),
+          is Image -> addAltText(inline.children, out, footnotes),
+          is Link -> addAltText(paragraphChildrenOf(inline.node), out, footnotes),
           is FootnoteReference -> if ((footnotes?.numberAt(inline.node.offset) ?? 0) == 0) {
             out.append("[^${inline.label}]");
-          };
+          },
         }
       }
     }

@@ -203,8 +203,8 @@ Where `target` is in `text` from `start`, or the end.
     let indexOrEnd(text: String, target: String, start: StringIndex): StringIndex {
       let found = text.indexOf(target, start);
       when (found) {
-        is StringIndex -> found;
-        else -> text.end;
+        is StringIndex -> found,
+        else -> text.end,
       }
     }
 

@@ -443,31 +443,31 @@ carries over, which matters only for `<table>` closing a `<p>`.
               }
               t.tokenAttributes = triples.toList();
             }
-          }
+          },
           is EndTag -> do {
             t.kind = endToken;
             t.name = view.name;
-          }
+          },
           is Comment -> do {
             t.kind = commentToken;
             t.text = view.text;
-          }
+          },
           is ProcessingInstruction -> do {
             t.kind = piToken;
             t.name = view.target;
             t.text = view.data;
-          }
+          },
           is Doctype -> do {
             t.kind = doctypeToken;
             t.name = view.name ?? "";
             t.doctype = view;
-          }
+          },
           is Text -> do {
             t.kind = charToken;
             t.text = view.text;
             if (t.text.isEmpty) { return 0; }
-          }
-          else -> return 0;
+          },
+          else -> return 0,
         }
         process(t);
         nextState
@@ -601,27 +601,27 @@ reprocess the token, in whatever mode it switched to.
 
       private byMode(t: TreeToken, m: Int): Boolean {
         when (m) {
-          initialMode -> initial(t);
-          beforeHtmlMode -> beforeHtml(t);
-          beforeHeadMode -> beforeHead(t);
-          inHeadMode -> inHead(t);
-          inHeadNoscriptMode -> inHeadNoscript(t);
-          afterHeadMode -> afterHead(t);
-          inBodyMode -> inBody(t);
-          textMode -> inText(t);
-          inTableMode -> inTable(t);
-          inTableTextMode -> inTableText(t);
-          inCaptionMode -> inCaption(t);
-          inColumnGroupMode -> inColumnGroup(t);
-          inTableBodyMode -> inTableBody(t);
-          inRowMode -> inRow(t);
-          inCellMode -> inCell(t);
-          inTemplateMode -> inTemplate(t);
-          afterBodyMode -> afterBody(t);
-          inFramesetMode -> inFrameset(t);
-          afterFramesetMode -> afterFrameset(t);
-          afterAfterBodyMode -> afterAfterBody(t);
-          else -> afterAfterFrameset(t);
+          initialMode -> initial(t),
+          beforeHtmlMode -> beforeHtml(t),
+          beforeHeadMode -> beforeHead(t),
+          inHeadMode -> inHead(t),
+          inHeadNoscriptMode -> inHeadNoscript(t),
+          afterHeadMode -> afterHead(t),
+          inBodyMode -> inBody(t),
+          textMode -> inText(t),
+          inTableMode -> inTable(t),
+          inTableTextMode -> inTableText(t),
+          inCaptionMode -> inCaption(t),
+          inColumnGroupMode -> inColumnGroup(t),
+          inTableBodyMode -> inTableBody(t),
+          inRowMode -> inRow(t),
+          inCellMode -> inCell(t),
+          inTemplateMode -> inTemplate(t),
+          afterBodyMode -> afterBody(t),
+          inFramesetMode -> inFrameset(t),
+          afterFramesetMode -> afterFrameset(t),
+          afterAfterBodyMode -> afterAfterBody(t),
+          else -> afterAfterFrameset(t),
         }
       }
 

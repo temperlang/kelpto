@@ -24,12 +24,12 @@ let all = doc.descendants;
 for (var i = 0; i < all.length; i += 1) {
   let view = all[i];
   when (view) {
-    is Heading -> editor.setLevel(view, view.level + 1) orelse panic();
+    is Heading -> editor.setLevel(view, view.level + 1) orelse panic(),
     is Link -> if (view.style == "inline") {
       editor.setDestination(view, new LinkTarget("/docs/${view.destination?.url ?? ""}")) orelse panic();
-    };
-    is LinkReferenceDefinition -> editor.setDestination(view, new LinkTarget("/docs/${view.destination.url}")) orelse panic();
-    else -> do {};
+    },
+    is LinkReferenceDefinition -> editor.setDestination(view, new LinkTarget("/docs/${view.destination.url}")) orelse panic(),
+    else -> do {},
   }
 }
 (editor.toDocument() orelse panic()).asWritten; // "## Intro\n\nSee [a](/docs/a.md) and [b][].\n\n[b]: /docs/b.md\n"
@@ -237,10 +237,10 @@ As `withText` on a `Heading`, a `Paragraph`, or a `TableCell`.
 
       public setText(view: MarkdownNode, text: String): Void throws Bubble {
         when (view) {
-          is Heading -> edits.add(headingTextEdit(view.node, text));
-          is Paragraph -> edits.add(paragraphContentEdit(view.node, Inlines.empty.text(text)));
-          is TableCell -> edits.add(cellTextEdit(view.node, text));
-          else -> bubble();
+          is Heading -> edits.add(headingTextEdit(view.node, text)),
+          is Paragraph -> edits.add(paragraphContentEdit(view.node, Inlines.empty.text(text))),
+          is TableCell -> edits.add(cellTextEdit(view.node, text)),
+          else -> bubble(),
         }
       }
 
@@ -249,10 +249,10 @@ rich content, written as `MarkdownBuilder` writes it.
 
       public setContent(view: MarkdownNode, content: Inlines): Void throws Bubble {
         when (view) {
-          is Heading -> edits.add(headingContentEdit(view.node, content));
-          is Paragraph -> edits.add(paragraphContentEdit(view.node, content));
-          is TableCell -> edits.add(cellContentEdit(view.node, content));
-          else -> bubble();
+          is Heading -> edits.add(headingContentEdit(view.node, content)),
+          is Paragraph -> edits.add(paragraphContentEdit(view.node, content)),
+          is TableCell -> edits.add(cellContentEdit(view.node, content)),
+          else -> bubble(),
         }
       }
 
@@ -273,10 +273,10 @@ As `withDestination` on a `Link`, an `Image`, or a
 
       public setDestination(view: MarkdownNode, target: LinkTarget): Void throws Bubble {
         when (view) {
-          is Link -> edits.add(linkDestinationEdit(view.node, target));
-          is Image -> edits.add(linkDestinationEdit(view.node, target));
-          is LinkReferenceDefinition -> edits.add(destinationEdit(view.node, target));
-          else -> bubble();
+          is Link -> edits.add(linkDestinationEdit(view.node, target)),
+          is Image -> edits.add(linkDestinationEdit(view.node, target)),
+          is LinkReferenceDefinition -> edits.add(destinationEdit(view.node, target)),
+          else -> bubble(),
         }
       }
 
@@ -291,9 +291,9 @@ As `withLabel` on a `FootnoteDefinition` or a `FootnoteReference`.
 
       public setLabel(view: MarkdownNode, label: String): Void throws Bubble {
         when (view) {
-          is FootnoteDefinition -> edits.add(footnoteDefinitionLabelEdit(view.node, label));
-          is FootnoteReference -> edits.add(footnoteReferenceLabelEdit(view.node, label));
-          else -> bubble();
+          is FootnoteDefinition -> edits.add(footnoteDefinitionLabelEdit(view.node, label)),
+          is FootnoteReference -> edits.add(footnoteReferenceLabelEdit(view.node, label)),
+          else -> bubble(),
         }
       }
 
@@ -429,12 +429,12 @@ document; and for block edits that can't sit as asked (see
       for (var i = 0; i < all.length; i += 1) {
         let view = all[i];
         when (view) {
-          is Heading -> editor.setLevel(view, view.level + 1) orelse panic();
+          is Heading -> editor.setLevel(view, view.level + 1) orelse panic(),
           is Link -> if (view.style == "inline") {
             editor.setDestination(view, new LinkTarget("https://x.test/${view.destination?.url ?? ""}")) orelse panic();
-          };
-          is LinkReferenceDefinition -> editor.setDestination(view, new LinkTarget("https://x.test${view.destination.url}")) orelse panic();
-          else -> do {};
+          },
+          is LinkReferenceDefinition -> editor.setDestination(view, new LinkTarget("https://x.test${view.destination.url}")) orelse panic(),
+          else -> do {},
         }
       }
       let written = (editor.toDocument() orelse panic()).asWritten;

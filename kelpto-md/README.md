@@ -214,12 +214,12 @@ let all = doc.descendants;
 for (var i = 0; i < all.length; i += 1) {
   let view = all[i];
   when (view) {
-    is Heading -> editor.setLevel(view, view.level + 1) orelse panic();
+    is Heading -> editor.setLevel(view, view.level + 1) orelse panic(),
     is Link -> if (view.style == "inline") {
       editor.setDestination(view, new LinkTarget("https://x.test/${view.destination?.url ?? ""}")) orelse panic();
-    };
-    is LinkReferenceDefinition -> editor.setDestination(view, new LinkTarget("https://x.test${view.destination.url}")) orelse panic();
-    else -> do {};
+    },
+    is LinkReferenceDefinition -> editor.setDestination(view, new LinkTarget("https://x.test${view.destination.url}")) orelse panic(),
+    else -> do {},
   }
 }
 let edited = (editor.toDocument() orelse panic()).asWritten;

@@ -46,8 +46,8 @@ writes them.
           is Text -> do {
             chars.append(child.text);
             inText = true;
-          }
-          is DroppedTag -> do {}
+          },
+          is DroppedTag -> do {},
           else -> do {
             if (inText) {
               out.add("Character${fieldSeparator}${chars.toString()}");
@@ -73,15 +73,15 @@ writes them.
           }
           if (token.selfClosing) { out.append("\u{1D}"); }
           out.toString()
-        }
-        is EndTag -> "EndTag${fieldSeparator}${token.name}";
-        is Comment -> "Comment${fieldSeparator}${token.text}";
-        is ProcessingInstruction -> "ProcessingInstruction${fieldSeparator}${token.target}${fieldSeparator}${token.data}";
+        },
+        is EndTag -> "EndTag${fieldSeparator}${token.name}",
+        is Comment -> "Comment${fieldSeparator}${token.text}",
+        is ProcessingInstruction -> "ProcessingInstruction${fieldSeparator}${token.target}${fieldSeparator}${token.data}",
         is Doctype -> [
           "DOCTYPE", orNone(token.name), orNone(token.publicId), orNone(token.systemId),
           if (token.forceQuirks) { "false" } else { "true" },
-        ].join(fieldSeparator) { (s: String): String => s };
-        else -> "?";
+        ].join(fieldSeparator) { (s: String): String => s },
+        else -> "?",
       }
     }
 

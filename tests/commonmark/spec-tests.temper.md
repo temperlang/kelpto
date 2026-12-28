@@ -173,10 +173,10 @@ trees.
             out.append("|");
             addTree(node.children, out);
             out.append("</>");
-          }
-          is BuiltText -> out.append("\"${node.text}\"");
-          is BuiltComment -> out.append("<!--${node.text}-->");
-          else -> out.append(node.html);
+          },
+          is BuiltText -> out.append("\"${node.text}\""),
+          is BuiltComment -> out.append("<!--${node.text}-->"),
+          else -> out.append(node.html),
         }
       }
     }

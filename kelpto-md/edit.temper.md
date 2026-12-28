@@ -105,8 +105,8 @@ the line starts.
 
     let hasTab(element: GreenElement): Boolean {
       when (element) {
-        is GreenToken -> longestRun(element.text, char'\t') > 0;
-        else -> true;
+        is GreenToken -> longestRun(element.text, char'\t') > 0,
+        else -> true,
       }
     }
 
@@ -634,7 +634,7 @@ since that would turn the reference into text.
                 if (linkLabel != null && normalizeLabel(linkLabel) == label && !inAny(link.node, removed)) { bubble(); }
               }
             }
-          };
+          },
           is FootnoteDefinition -> do {
             let label = normalizeLabel(view.label);
             var kept = false;
@@ -651,8 +651,8 @@ since that would turn the reference into text.
                 }
               }
             }
-          };
-          else -> do {};
+          },
+          else -> do {},
         }
       }
     }
@@ -683,13 +683,13 @@ with what parsing its text gives.
           out.append("(");
           for (var i = 0; i < green.children.length; i += 1) { addTreeShape(green.children[i], out); }
           out.append(")");
-        };
+        },
         is GreenToken -> do {
           out.append(green.kind.name);
           out.append("'");
           out.append(green.text);
           out.append("'");
-        };
+        },
       }
     }
 
@@ -862,14 +862,14 @@ The edited text, or what differs from parsing it.
         let result = do {
           let editor = doc.editor();
           when (i) {
-            0 -> editor.remove(blocks[1]);
-            1 -> editor.remove(blocks[3]);
-            2 -> editor.insertAfter(blocks[5], paragraphOf("x"));
-            3 -> editor.remove((blocks[2] as ListBlock orelse panic()).items[0]);
-            4 -> editor.remove(doc.children[1]);
-            5 -> do { editor.remove(blocks[0]); editor.remove(blocks[0]); };
-            6 -> do { editor.remove(blocks[3]); editor.setLevel(blocks[3] as Heading orelse panic(), 2); };
-            else -> editor.remove(doc.descendants[1]);
+            0 -> editor.remove(blocks[1]),
+            1 -> editor.remove(blocks[3]),
+            2 -> editor.insertAfter(blocks[5], paragraphOf("x")),
+            3 -> editor.remove((blocks[2] as ListBlock orelse panic()).items[0]),
+            4 -> editor.remove(doc.children[1]),
+            5 -> do { editor.remove(blocks[0]); editor.remove(blocks[0]); },
+            6 -> do { editor.remove(blocks[3]); editor.setLevel(blocks[3] as Heading orelse panic(), 2); },
+            else -> editor.remove(doc.descendants[1]),
           }
           _ = editor.toDocument();
           "accepted"
@@ -948,11 +948,11 @@ tree is what parsing its text gives. Some edits bubble, as they should
     let blocksOf(view: MarkdownNode): List<BlockChild> {
       let none: List<BlockChild> = [];
       let all = when (view) {
-        is MarkdownDocument -> view.children;
-        is BlockQuote -> view.children;
-        is ListItem -> view.children;
-        is FootnoteDefinition -> view.children;
-        else -> none;
+        is MarkdownDocument -> view.children,
+        is BlockQuote -> view.children,
+        is ListItem -> view.children,
+        is FootnoteDefinition -> view.children,
+        else -> none,
       };
       all.filter { (block: BlockChild): Boolean => !(block is BlankLine) }
     }

@@ -242,9 +242,9 @@ blocks are in `htmlBlocks`.
         for (var i = 0; i < all.length; i += 1) {
           let block = all[i];
           let inlines = when (block) {
-            is Heading -> block.children;
-            is Paragraph -> block.children;
-            else -> [];
+            is Heading -> block.children,
+            is Paragraph -> block.children,
+            else -> [],
           };
           for (var j = 0; j < inlines.length; j += 1) {
             let inline = inlines[j];
@@ -269,15 +269,15 @@ An editor collecting many edits to this document, made at once by its
         let block = blocks[i];
         result.add(block);
         when (block) {
-          is BlockQuote -> addBlocks(block.children, result);
-          is FootnoteDefinition -> addBlocks(block.children, result);
+          is BlockQuote -> addBlocks(block.children, result),
+          is FootnoteDefinition -> addBlocks(block.children, result),
           is ListBlock -> do {
             let items = block.items;
             for (var j = 0; j < items.length; j += 1) {
               addBlocks(items[j].children, result);
             }
-          };
-          else -> do {};
+          },
+          else -> do {},
         }
       }
     }
@@ -397,16 +397,16 @@ written, character references' values, and hard breaks as `\n`.
 
     let addPlainText(child: MarkdownNode, out: StringBuilder): Void {
       when (child) {
-        is Text -> out.append(child.text);
-        is CodeSpan -> out.append(child.code);
-        is RawHtml -> out.append(child.html);
-        is CharacterReference -> out.append(child.value);
-        is HardBreak -> out.append("\n");
-        is Autolink -> out.append(child.text);
+        is Text -> out.append(child.text),
+        is CodeSpan -> out.append(child.code),
+        is RawHtml -> out.append(child.html),
+        is CharacterReference -> out.append(child.value),
+        is HardBreak -> out.append("\n"),
+        is Autolink -> out.append(child.text),
         else -> do {
           let kids = paragraphChildrenOf(child.node);
           for (var i = 0; i < kids.length; i += 1) { addPlainText(kids[i], out); }
-        };
+        },
       }
     }
 
@@ -429,10 +429,10 @@ prefixes or whitespace around line breaks.
       for (var i = 0; i < kids.length; i += 1) {
         let kid = kids[i];
         when (kid) {
-          is GreenNode -> addTokenText(kid, kind, out);
+          is GreenNode -> addTokenText(kid, kind, out),
           is GreenToken -> if (kid.kind.id == kind.id || kid.kind.id == lineEndingKind.id) {
             out.append(kid.text);
-          };
+          },
         }
       }
     }
@@ -1572,7 +1572,7 @@ without container prefixes, and with line endings as `\n`.
         is GreenNode -> do {
           let kids = green.children;
           for (var i = 0; i < kids.length; i += 1) { addLabelText(kids[i], out); }
-        };
+        },
         is GreenToken -> do {
           let id = green.kind.id;
           if (id == lineEndingKind.id) {
@@ -1580,7 +1580,7 @@ without container prefixes, and with line endings as `\n`.
           } else if (id != indentKind.id && id != blockQuoteMarkerKind.id && id != listMarkerKind.id) {
             out.append(green.text);
           }
-        };
+        },
       }
     }
 

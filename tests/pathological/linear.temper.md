@@ -21,18 +21,18 @@ compiler, folding many big constant strings, gives up (2026-10-31).
 
     let pathological(k: Int, n: Int): String {
       when (k) {
-        0 -> "${repeated("[", n)}a${repeated("]", n)}";
-        1 -> repeated("[a ", n);
-        2 -> repeated("a] ", n);
-        3 -> repeated("_a ", n);
-        4 -> repeated("a_ ", n);
-        5 -> repeated("*a_ ", n);
-        6 -> "a**b${repeated("c* ", n)}";
-        7 -> repeated("[ a_", n);
-        8 -> repeated("[ (](", n);
-        9 -> "${repeated("[", n)}${repeated("[a](b) ", n)}";
-        10 -> repeated("[a](<b", n);
-        11 -> repeated("[a](b", n);
+        0 -> "${repeated("[", n)}a${repeated("]", n)}",
+        1 -> repeated("[a ", n),
+        2 -> repeated("a] ", n),
+        3 -> repeated("_a ", n),
+        4 -> repeated("a_ ", n),
+        5 -> repeated("*a_ ", n),
+        6 -> "a**b${repeated("c* ", n)}",
+        7 -> repeated("[ a_", n),
+        8 -> repeated("[ (](", n),
+        9 -> "${repeated("[", n)}${repeated("[a](b) ", n)}",
+        10 -> repeated("[a](<b", n),
+        11 -> repeated("[a](b", n),
         12 -> do {
           let out = new StringBuilder();
           for (var i = 1; i < 250; i += 1) {
@@ -40,29 +40,29 @@ compiler, folding many big constant strings, gives up (2026-10-31).
             out.append(repeated("`", i));
           }
           out.toString()
-        };
-        13 -> "</${repeated("<!--", n)}";
-        14 -> repeated("<![CDATA[", n);
-        15 -> "${repeated("*a **a ", 100)}b${repeated(" a** a*", 100)}";
-        16 -> repeated("aaa\rbbb\n-\u{B}\n", n);
-        17 -> "|${repeated("a|", n)}\n|${repeated("-|", n)}\n${repeated("b\n", n)}";
-        18 -> "${repeated("a|", n)}\n${repeated("-|", n)}\n";
-        19 -> repeated("www._", n);
-        20 -> repeated("www.a_", n);
-        21 -> repeated("http://a_.", n);
-        22 -> repeated("a@", n);
-        23 -> "${repeated("a.", n)}@";
-        24 -> "${repeated("mailto:", n)}a@b.c";
-        25 -> "${repeated("(", n)}www.a.b${repeated(")", n)}";
-        26 -> repeated("~a ~~a ", n);
-        27 -> repeated("[www.a.b ", n);
-        28 -> "${repeated("[^", n)}a${repeated("]", n)}";
-        29 -> "${repeated("[^a] ", n)}\n\n[^a]: x\n";
-        30 -> "${repeated("[^a]:", n)}\n\n[^a]\n";
-        31 -> "${repeated("[^a]: [^a]\n", n)}";
-        32 -> repeated("![^a ![^", n);
-        33 -> "${repeated("[^a", n)}\n${repeated("]", n)}";
-        else -> "";
+        },
+        13 -> "</${repeated("<!--", n)}",
+        14 -> repeated("<![CDATA[", n),
+        15 -> "${repeated("*a **a ", 100)}b${repeated(" a** a*", 100)}",
+        16 -> repeated("aaa\rbbb\n-\u{B}\n", n),
+        17 -> "|${repeated("a|", n)}\n|${repeated("-|", n)}\n${repeated("b\n", n)}",
+        18 -> "${repeated("a|", n)}\n${repeated("-|", n)}\n",
+        19 -> repeated("www._", n),
+        20 -> repeated("www.a_", n),
+        21 -> repeated("http://a_.", n),
+        22 -> repeated("a@", n),
+        23 -> "${repeated("a.", n)}@",
+        24 -> "${repeated("mailto:", n)}a@b.c",
+        25 -> "${repeated("(", n)}www.a.b${repeated(")", n)}",
+        26 -> repeated("~a ~~a ", n),
+        27 -> repeated("[www.a.b ", n),
+        28 -> "${repeated("[^", n)}a${repeated("]", n)}",
+        29 -> "${repeated("[^a] ", n)}\n\n[^a]: x\n",
+        30 -> "${repeated("[^a]:", n)}\n\n[^a]\n",
+        31 -> "${repeated("[^a]: [^a]\n", n)}",
+        32 -> repeated("![^a ![^", n),
+        33 -> "${repeated("[^a", n)}\n${repeated("]", n)}",
+        else -> "",
       }
     }
 
